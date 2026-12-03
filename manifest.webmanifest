@@ -1,0 +1,35 @@
+{
+  "name": "TradingFortress — Ücretsiz Profesyonel Grafikler",
+  "short_name": "TradingFortress",
+  "description": "Sınırsız gösterge, sınırsız çizim, likidasyon haritası, tekrar oynat ve demo işlem. Tamamen ücretsiz.",
+  "lang": "tr",
+  "start_url": "./app/?kaynak=pwa",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b0f19",
+  "theme_color": "#0b0f19",
+  "categories": [
+    "finance",
+    "productivity"
+  ],
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "id": "./app/"
+}
