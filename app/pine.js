@@ -211,7 +211,7 @@ const SIG={
 const ALIAS={sma:'ta.sma',ema:'ta.ema',rma:'ta.rma',wma:'ta.wma',vwma:'ta.vwma',hma:'ta.hma',rsi:'ta.rsi',atr:'ta.atr',stdev:'ta.stdev',variance:'ta.variance',dev:'ta.dev',highest:'ta.highest',lowest:'ta.lowest',highestbars:'ta.highestbars',lowestbars:'ta.lowestbars',change:'ta.change',mom:'ta.mom',roc:'ta.roc',crossover:'ta.crossover',crossunder:'ta.crossunder',cross:'ta.cross',cum:'ta.cum',macd:'ta.macd',bb:'ta.bb',bbw:'ta.bbw',kc:'ta.kc',stoch:'ta.stoch',cci:'ta.cci',mfi:'ta.mfi',wpr:'ta.wpr',linreg:'ta.linreg',alma:'ta.alma',swma:'ta.swma',median:'ta.median',rising:'ta.rising',falling:'ta.falling',barssince:'ta.barssince',valuewhen:'ta.valuewhen',pivothigh:'ta.pivothigh',pivotlow:'ta.pivotlow',supertrend:'ta.supertrend',dmi:'ta.dmi',sar:'ta.sar',vwap:'ta.vwap',fixnan:'ta.fixnan',sum:'math.sum',security:'request.security',abs:'math.abs',max:'math.max',min:'math.min',round:'math.round',floor:'math.floor',ceil:'math.ceil',sqrt:'math.sqrt',pow:'math.pow',log:'math.log',exp:'math.exp',sign:'math.sign',avg:'math.avg',log10:'math.log10',tostring:'str.tostring',tr:'ta.tr'};
 
 // ---------------- çalıştırma ----------------
-function run(code,bars,inputs){
+function run(code,bars,inputs,opts){opts=opts||{};
  NID=0;const lines=logicalLines(code);const P=new Parser(lines);const prog=P.parseBlock(lines.length?lines[0].ind:0);
  const n=bars.c.length,O=bars.o,H=bars.h,L=bars.l,C=bars.c,V=bars.v,Tm=bars.t.map(x=>x<1e11?x*1000:x);
  const plots=[],plotMap={},marks=[],fills=[],fillMap={},bg=new Array(n).fill(null);let bgUsed=false;const marks_=marks,ins=[],insMap={},warn=new Set(),meta={overlay:null,title:null};
@@ -275,7 +275,7 @@ function run(code,bars,inputs){
   case'tup':return e.items.map(x=>ev(x,scopes));
   case'name':{const v=lookup(scopes,e.v);if(v)return readVar(v);if(BI[e.v])return BI[e.v].hist[i];if(e.v in CONSTS)return CONSTS[e.v];
    if(e.v==='barstate.islast'||e.v==='barstate.islastconfirmedhistory')return i===n-1;if(e.v==='barstate.isfirst')return i===0;if(e.v==='barstate.isconfirmed'||e.v==='barstate.isnew'||e.v==='barstate.ishistory')return true;if(e.v==='barstate.isrealtime')return false;
-   if(e.v==='last_bar_index')return n-1;if(e.v==='strategy.position_size')return strategyPos;
+   if(e.v==='last_bar_index')return n-1;if(e.v==='strategy.position_size')return SG.pos;if(e.v==='strategy.position_avg_price')return SG.pos?SG.entry:NaN;if(e.v==='strategy.opentrades')return SG.pos?1:0;if(e.v==='strategy.closedtrades')return SG.trades.length;if(e.v==='strategy.netprofit')return (SG.eq-1)*100;if(e.v==='strategy.equity')return SG.eq;
    const d=new Date(Tm[i]);const TD={year:d.getUTCFullYear(),month:d.getUTCMonth()+1,dayofmonth:d.getUTCDate(),dayofweek:d.getUTCDay()+1,hour:d.getUTCHours(),minute:d.getUTCMinutes(),second:d.getUTCSeconds(),weekofyear:Math.ceil(((d-Date.UTC(d.getUTCFullYear(),0,1))/864e5+1)/7)};if(e.v in TD)return TD[e.v];
    if(fns[e.v])return e.v;throw new Error('Tanımsız: '+e.v)}
   case'tern':return truthy(ev(e.c,scopes))?ev(e.a,scopes):ev(e.b,scopes);
@@ -357,7 +357,12 @@ function run(code,bars,inputs){
   if(name==='color.rgb'){const t=A[3]==null?0:num(A[3]);return'rgba('+Math.round(num(A[0]))+','+Math.round(num(A[1]))+','+Math.round(num(A[2]))+','+(+(1-t/100).toFixed(3))+')'}
   if(name==='color.from_gradient'){const v=num(A[0]),lo=num(A[1]),hi=num(A[2]);const f=hi-lo?Math.max(0,Math.min(1,(v-lo)/(hi-lo))):0;const a=rgbOf(A[3]),b=rgbOf(A[4]);if(!a||!b)return A[4];return'rgba('+a.slice(0,3).map((q,k)=>Math.round(q+(b[k]-q)*f)).join(',')+','+(a[3]+(b[3]-a[3])*f).toFixed(3)+')'}
   if(name==='color.r'||name==='color.g'||name==='color.b'){const r=rgbOf(A[0]);return r?r['rgb'.indexOf(name.slice(-1))]:NaN}if(name==='color.t'){const r=rgbOf(A[0]);return r?Math.round((1-r[3])*100):NaN}
-  if(name==='request.security'){warn.add('request.security başka zaman dilimi yerine mevcut grafikte hesaplandı');return A[2]}
+  if(name==='request.security'){const val=A[2];if(secRec){(secRec[e.id]||(secRec[e.id]=new Array(n)))[i]=val;return val}
+   const tk=tfKey(A[1]);if(!tk||tfSec(tk)<=ltfStep){return val}
+   const H_=opts.htf&&opts.htf[tk];if(!H_){secNeed.add(tk);warn.add('request.security: '+tk+' verisi yüklenemedi, mevcut grafikte hesaplandı');return val}
+   const key=e.id+'|'+tk;let sm=secMap[key];if(!sm){const rec=H_.rec&&H_.rec[e.id];sm=secMap[key]={rec,T:H_.t,step:tfSec(tk),j:-1}}if(!sm.rec)return val;
+   const ltClose=bars.t[i]+ltfStep;while(sm.j+1<sm.T.length&&sm.T[sm.j+1]+sm.step<=ltClose)sm.j++;
+   if(i===n-1&&sm.j+1<sm.T.length&&sm.T[sm.j+1]<=bars.t[i])return sm.rec[sm.j+1];return sm.j>=0?sm.rec[sm.j]:NaN}
   if(name.startsWith('str.')||name==='tostring'){const f=name.replace('str.','');if(f==='tostring'){const v=A[0];if(typeof v==='number'){if(isNa(v))return'NaN';return String(+v.toFixed(8))}return String(v)}
    if(f==='format'){let s=String(A[0]);return s.replace(/\{(\d+)(,[^}]*)?\}/g,(_,k)=>{const v=A[+k+1];return typeof v==='number'?String(+v.toFixed(4)):String(v)})}
    if(f==='length')return String(A[0]).length;if(f==='contains')return String(A[0]).includes(A[1]);if(f==='upper')return String(A[0]).toUpperCase();if(f==='lower')return String(A[0]).toLowerCase();if(f==='replace_all')return String(A[0]).split(A[1]).join(A[2]);if(f==='tonumber')return parseFloat(A[0]);if(f==='startswith')return String(A[0]).startsWith(A[1]);if(f==='endswith')return String(A[0]).endsWith(A[1]);if(f==='substring')return String(A[0]).substring(A[1],A[2]);
@@ -375,13 +380,19 @@ function run(code,bars,inputs){
     const sty=String(A[6]||'');const up=/up|below/.test(sty)||A[4]==='below';if(bi>=0&&bi<n)marks.push({i:bi,t:String(txt).slice(0,12),up,c:typeof A[5]==='string'?A[5]:null,lbl:1})}
    return{__draw:1}}
   if(DRAW.test(name))return{__draw:1};
-  if(name==='strategy.entry'||name==='strategy.order'){const dir=A[1];const up=dir==='long';if(strategyPos===(up?1:-1))return NaN;strategyPos=up?1:-1;marks.push({i,t:up?'AL':'SAT',up,c:null});return NaN}
-  if(name==='strategy.close'||name==='strategy.close_all'){if(strategyPos!==0)marks.push({i,t:'KAPAT',up:strategyPos<0,c:'#787b86'});strategyPos=0;return NaN}
+  if(name==='strategy.entry'||name==='strategy.order'){SG.used=true;const d=A[1]==='short'?-1:1;SG.pend=SG.pend.filter(q=>q.k!=='entry');SG.pend.push({k:'entry',d});return NaN}
+  if(name==='strategy.close'||name==='strategy.close_all'){SG.used=true;SG.pend.push({k:'close'});return NaN}
+  if(name==='strategy.exit'){SG.used=true;const st=num(A.stop),lm=num(A.limit),pr=num(A.profit),ls=num(A.loss),tk=0.01;
+   if(!isNa(st))SG.exitStop=st;if(!isNa(lm))SG.exitLim=lm;
+   if(SG.pos&&!isNa(SG.entry)){if(isNa(st)&&!isNa(ls))SG.exitStop=SG.entry-SG.pos*ls*tk;if(isNa(lm)&&!isNa(pr))SG.exitLim=SG.entry+SG.pos*pr*tk}return NaN}
+  if(name==='strategy.cancel'||name==='strategy.cancel_all'){SG.pend=[];return NaN}
   if(name.startsWith('strategy.'))return NaN;
   if(name.startsWith('array.')){const f=name.slice(6);if(f.startsWith('new')||f==='from'){let a;if(f==='from')a=A.slice();else{const sz=Math.max(0,Math.round(num(A[0]||0)));a=new Array(sz).fill(A[1]===undefined?NaN:A[1])}a.__arr=1;return a}return ARR(f,A,e)}
   if(name==='fill'){const a=A[0],b=A[1];if(a&&b&&a.__plot!=null&&b.__plot!=null){let f=fillMap[e.id];if(!f){f=fillMap[e.id]={a:a.__plot,b:b.__plot,colors:new Array(n).fill(null)};fills.push(f)}const c=A[2]!==undefined?A[2]:A.color;f.colors[i]=typeof c==='string'?c:(c===undefined?'rgba(41,98,255,0.1)':null)}return NaN}
   if(name==='bgcolor'){const c=A[0]!==undefined?A[0]:A.color;if(typeof c==='string'){bg[i]=c;bgUsed=true}return NaN}
-  if(['alert','alertcondition','barcolor','runtime.log','log.info','log.warning','log.error','max_bars_back'].includes(name))return NaN;
+  if(name==='alertcondition'){if(truthy(A[0]))alerts.push({i,title:String(A.title!=null?A.title:(A[1]!=null?A[1]:'Alarm koşulu')),msg:String(A.message!=null?A.message:(A[2]!=null?A[2]:'')),k:e.id});return NaN}
+  if(name==='alert'){alerts.push({i,title:'Gösterge alarmı',msg:String(A[0]!=null?A[0]:A.message||''),k:e.id});return NaN}
+  if(['barcolor','runtime.log','log.info','log.warning','log.error','max_bars_back'].includes(name))return NaN;
   if(name==='runtime.error')throw new Error(String(A[0]));
   if(name==='timestamp'){const x=A.map(num);if(x.length>=3)return Date.UTC(x[0],x[1]-1,x[2],x[3]||0,x[4]||0,x[5]||0);return NaN}
   if(['year','month','dayofmonth','dayofweek','hour','minute','second'].includes(name)){const d=new Date(num(A[0]));return{year:d.getUTCFullYear(),month:d.getUTCMonth()+1,dayofmonth:d.getUTCDate(),dayofweek:d.getUTCDay()+1,hour:d.getUTCHours(),minute:d.getUTCMinutes(),second:d.getUTCSeconds()}[name]}
@@ -403,17 +414,42 @@ function run(code,bars,inputs){
   fn.params.forEach((p,k)=>{let v=k<vals.length?vals[k]:p.name in named?named[p.name]:p.def?ev(p.def,scopes):NaN;const vr=sc[p.name]||mkVar(sc,p.name,false);vr.hist[i]=v});
   try{const loc=fr.loc||(fr.loc={});return evalBlock(fn.body,[scopes[0],sc,loc])}finally{curPath=saved}}
 
+ // ---- strateji motoru ----
+ const SG={pos:0,entry:NaN,entryI:-1,pend:[],exitStop:NaN,exitLim:NaN,trades:[],eq:1,peak:1,dd:0,used:false};
+ function closePos(px,why,bi){if(!SG.pos)return;const r=SG.pos*(px-SG.entry)/SG.entry;SG.trades.push({d:SG.pos,e:SG.entry,x:px,r,i0:SG.entryI,i1:bi});SG.eq*=1+r;if(SG.eq>SG.peak)SG.peak=SG.eq;SG.dd=Math.max(SG.dd,1-SG.eq/SG.peak);
+  marks.push({i:bi,t:why,up:SG.pos<0,c:why==='TP'?'#089981':why==='SL'?'#f23645':'#787b86'});SG.pos=0;SG.entry=NaN;SG.exitStop=NaN;SG.exitLim=NaN}
+ function openPos(d,px,bi){SG.pos=d;SG.entry=px;SG.entryI=bi;marks.push({i:bi,t:d>0?'AL':'SAT',up:d>0,c:null})}
+ function stratBarStart(){if(!SG.pend.length&&!SG.pos)return;const o=O[i],h=H[i],l=L[i];
+  for(const q of SG.pend){if(q.k==='entry'){if(SG.pos===q.d)continue;if(SG.pos)closePos(o,'ÇEVİR',i);openPos(q.d,o,i)}else if(q.k==='close'){if(SG.pos)closePos(o,'KAPAT',i)}}
+  SG.pend=[];
+  if(SG.pos&&i>SG.entryI){const st=SG.exitStop,lm=SG.exitLim;
+   if(SG.pos>0){if(!isNa(st)&&l<=st)closePos(Math.min(o,st),'SL',i);else if(!isNa(lm)&&h>=lm)closePos(Math.max(o,lm),'TP',i)}
+   else{if(!isNa(st)&&h>=st)closePos(Math.max(o,st),'SL',i);else if(!isNa(lm)&&l<=lm)closePos(Math.min(o,lm),'TP',i)}}}
+ const alerts=[];
+ // ---- başka zaman dilimi (request.security) ----
+ const secRec=opts.secRecord?{}:null,secNeed=new Set(),secMap={};
+ const ltfStep=n>1?(bars.t[1]-bars.t[0]):60;
+ function tfKey(tf){tf=String(tf||'').trim().toUpperCase();if(!tf)return'';let m=tf.match(/^(\d*)([SDWM]?)$/);if(!m)m=tf.match(/^(\d+)(H)$/);if(!m)return null;const k=+(m[1]||1),u=m[2];
+  if(u==='H')return k+'h';if(u==='D')return k+'d';if(u==='W')return k+'w';if(u==='M')return k+'M';if(u==='S')return null;
+  if(k%60===0&&k<1440)return(k/60)+'h';if(k>=1440&&k%1440===0)return(k/1440)+'d';return k+'m'}
+ const SECS={m:60,h:3600,d:86400,w:604800,M:2592000};const tfSec=k=>k?(+k.slice(0,-1))*SECS[k.slice(-1)]:0;
  const G=globals;const scopes=[G];
  // fonksiyonları önce kaydet
  for(const s of prog)if(s.k==='fn')fns[s.name]=s;
  for(i=0;i<n;i++){
+  stratBarStart();
   // var değişkenleri taşı
   for(const k in G){const v=G[k];if(v.isVar&&v.inited&&v.hist[i]===undefined)v.hist[i]=v.last}
   for(const k in states){const fr=states[k];if(fr.vars){for(const sc of[fr.vars,fr.loc||{}])for(const nm in sc){const v=sc[nm];if(v.isVar&&v.inited&&v.hist[i]===undefined)v.hist[i]=v.last}}}
   evalBlock(prog,scopes)}
+ if(secRec)return{secRec};
+ let ST=null;if(SG.used){const T_=SG.trades,w=T_.filter(t=>t.r>0),gp=w.reduce((a,t)=>a+t.r,0),gl=-T_.filter(t=>t.r<=0).reduce((a,t)=>a+t.r,0);
+  ST={trades:T_.length,win:T_.length?w.length/T_.length*100:0,net:(SG.eq-1)*100,dd:SG.dd*100,pf:gl?gp/gl:(gp?Infinity:0),open:SG.pos,openR:SG.pos?SG.pos*(C[n-1]-SG.entry)/SG.entry*100:0,last:T_.slice(-50).map(t=>({d:t.d,e:t.e,x:t.x,r:t.r*100,t0:bars.t[t.i0],t1:bars.t[t.i1]}))}}
+ const AL=alerts.filter(a=>a.i>=n-2).map(a=>({title:a.title,msg:a.msg,k:a.k,t:bars.t[a.i],last:a.i===n-1}));
  const P2=plots.map(p=>({name:p.name,data:p.data,color:p.color,type:p.type,gap:p.gap||0,colors:p.colors&&p.colors.some(c=>c&&c!==p.color)?p.colors:null}));
- return{P:P2,M:marks.slice(-400),I:ins,W:[...warn],meta,F:fills.map(f=>({a:f.a,b:f.b,colors:f.colors})),BG:bgUsed?bg:null}}
+ return{P:P2,M:marks.slice(-400),I:ins,W:[...warn],meta,F:fills.map(f=>({a:f.a,b:f.b,colors:f.colors})),BG:bgUsed?bg:null,ST,AL,need:[...secNeed]}}
 
+function runAll(code,bars,inputs,htf){const opts={};if(htf){opts.htf={};for(const k in htf){const hb=htf[k];try{const r=run(code,hb,inputs,{secRecord:true});opts.htf[k]={t:hb.t,rec:r.secRec}}catch(e){}}}return run(code,bars,inputs,opts)}
 const isPine=code=>/^\s*\/\/\s*@version|^\s*(indicator|study|strategy)\s*\(/m.test(code);
-return{run,isPine}})();
+return{run:runAll,isPine}})();
 if(typeof module!=='undefined')module.exports=PINE;
