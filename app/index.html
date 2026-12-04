@@ -711,7 +711,7 @@ svg.i.dx .d{fill:currentColor;fill-opacity:.14;stroke:none;transition:fill-opaci
 .brand .bnm b{font-weight:800;color:var(--ac)}
 @media(max-width:900px){.brand .bnm{display:none}}
 #welc .wsk{background:transparent;border:0;color:#6b7385;padding:0 8px;font-weight:500}#welc .wsk:hover{color:#fff}
-#wl .sf{position:absolute;right:30px;top:50%;transform:translateY(-50%);width:22px;height:22px;display:grid;place-items:center;background:transparent;border:0;color:var(--mu);font-size:14px;cursor:pointer;opacity:0}#wl .wr:hover .sf{opacity:1}#wl .sf.on{color:#f7c948}#wlOnlyBtn.on{color:#f7c948!important}
+.hd[data-h=ey0],.hd[data-h=ey1]{cursor:ns-resize}.hd[data-h=ex0],.hd[data-h=ex1]{cursor:ew-resize}.hd[data-h=c1],.hd[data-h=c2]{cursor:nesw-resize}#wl .sf{position:absolute;right:30px;top:50%;transform:translateY(-50%);width:22px;height:22px;display:grid;place-items:center;background:transparent;border:0;color:var(--mu);font-size:14px;cursor:pointer;opacity:0}#wl .wr:hover .sf{opacity:1}#wl .sf.on{color:#f7c948}#wlOnlyBtn.on{color:#f7c948!important}
 </style>
 </head>
 <body>
@@ -1793,7 +1793,7 @@ self.fetch=undefined;self.XMLHttpRequest=undefined;self.WebSocket=undefined;self
 let myW=null,PINE_SRC=null;
 const HTFC={};
 async function myRun(code,bars,inputs){let r=await myRun0(code,bars,inputs,null);if(r.need&&r.need.length){const htf={};for(const tf of r.need){if(!TFSEC[tf])continue;const ck=S.key+'|'+tf;let c=HTFC[ck];if(!c||Date.now()-c.at>60000){try{const d=await fetchK(S.key,tf,600);c=HTFC[ck]={at:Date.now(),b:srcOf(d)}}catch(_){c=null}}if(c)htf[tf]={o:c.b.o,h:c.b.h,l:c.b.l,c:c.b.c,v:c.b.v,t:c.b.t}}if(Object.keys(htf).length)r=await myRun0(code,bars,inputs,htf)}return r}
-async function myRun0(code,bars,inputs,htf){if(PINE_SRC==null){try{PINE_SRC=await fetch('pine.js?v=3').then(r=>r.ok?r.text():'')}catch(_){PINE_SRC=''}}return new Promise((res,rej)=>{try{if(!myW){myW=URL.createObjectURL(new Blob([PINE_SRC+'\n',MY_WORKER],{type:'text/javascript'}))}const w=new Worker(myW);const to=setTimeout(()=>{w.terminate();rej(new Error('Kod 3 saniyede bitmedi (sonsuz döngü olabilir).'))},3000);
+async function myRun0(code,bars,inputs,htf){if(PINE_SRC==null){try{PINE_SRC=await fetch('pine.js?v=4').then(r=>r.ok?r.text():'')}catch(_){PINE_SRC=''}}return new Promise((res,rej)=>{try{if(!myW){myW=URL.createObjectURL(new Blob([PINE_SRC+'\n',MY_WORKER],{type:'text/javascript'}))}const w=new Worker(myW);const to=setTimeout(()=>{w.terminate();rej(new Error('Kod 3 saniyede bitmedi (sonsuz döngü olabilir).'))},3000);
  w.onmessage=e=>{clearTimeout(to);w.terminate();e.data.ok?res(e.data):rej(new Error(e.data.err))};w.onerror=e=>{clearTimeout(to);w.terminate();rej(new Error(e.message||'Kod hatası'))};w.postMessage({code,bars,inputs,htf})}catch(e){rej(e)}})}
 const MYC=['#2962ff','#f7a600','#e91e63','#089981','#9c27b0','#00bcd4','#ff5722','#8bc34a'];
 const myCache={};
@@ -2430,7 +2430,14 @@ function gOf(d,sel,pv){
     b+=L(xL,y,xR,y,c,1,'')+T(xL-6,y+4,`${f} (${fmt(pr)})`,c,'end')});b+=L(p0.x,p0.y,p1.x,p1.y,'#787b86',1,'4 4')+lab((xL+Math.min(xR,W))/2,Math.min(p0.y,p1.y));break}
   case'fibext':{if(!p2){b=p1?L(p0.x,p0.y,p1.x,p1.y,'#787b86',1,'4 4'):'';break}b=`<polyline points="${p0.x},${p0.y} ${p1.x},${p1.y} ${p2.x},${p2.y}" fill="none" stroke="#787b86" stroke-dasharray="4 4"/>`;
    const xL=p2.x,xR=p2.x+Math.max(120,Math.abs(p1.x-p0.x)),mv=d.pts[1].p-d.pts[0].p;FIBE.forEach(([f,c])=>{const pr=d.pts[2].p+mv*f,y=yOfP(pr);if(y==null)return;b+=L(xL,y,xR,y,c,1,'')+T(xR+4,y+4,`${f} (${fmt(pr)})`,c)});b+=lab((xL+xR)/2,p2.y);break}
-  case'rect':{if(!p1)break;const xa=Math.min(p0.x,p1.x),xb=st.xr?W+10:Math.max(p0.x,p1.x);b=Rc(xa,p0.y,xb,p1.y,fc,fo,col,w,da);{const ml=st.ml??1;if(ml){const my=(p0.y+p1.y)/2;b+=`<line x1="${xa}" y1="${my}" x2="${xb}" y2="${my}" stroke="${st.mc||col}" stroke-width="${st.mw||1}" stroke-dasharray="${['','6 4','','2 3'][ml]}" pointer-events="none"/>`}}if(d.label)b+=lab((xa+Math.min(xb,W))/2,(p0.y+p1.y)/2+fs/3,'middle',0);hd.push([p0.x,p1.y,'c1'],[p1.x,p0.y,'c2']);break}
+  case'rect':{if(!p1)break;const xa=Math.min(p0.x,p1.x),xb=st.xr?W+10:Math.max(p0.x,p1.x);b=Rc(xa,p0.y,xb,p1.y,fc,fo,col,w,da);{const ml=st.ml??1;if(ml){const my=(p0.y+p1.y)/2;b+=`<line x1="${xa}" y1="${my}" x2="${xb}" y2="${my}" stroke="${st.mc||col}" stroke-width="${st.mw||1}" stroke-dasharray="${['','6 4','','2 3'][ml]}" pointer-events="none"/>`}}if(d.label)b+=lab((xa+Math.min(xb,W))/2,(p0.y+p1.y)/2+fs/3,'middle',0);const mx=(p0.x+p1.x)/2,myy=(p0.y+p1.y)/2;hd.push([p0.x,p1.y,'c1'],[p1.x,p0.y,'c2'],[mx,p0.y,'ey0'],[mx,p1.y,'ey1'],[p0.x,myy,'ex0'],[p1.x,myy,'ex1']);
+   if(sel&&!pv&&st.info!==false){const hi=Math.max(d.pts[0].p,d.pts[1].p),lo=Math.min(d.pts[0].p,d.pts[1].p),yt=Math.min(p0.y,p1.y),yb=Math.max(p0.y,p1.y),dp=hi-lo,pc=lo?dp/lo*100:0,nb=Math.abs(Math.round(t2l(d.pts[1].t)-t2l(d.pts[0].t)));
+    b+=`<rect x="${W-2}" y="${yt}" width="2" height="${Math.max(1,yb-yt)}" fill="${col}" fill-opacity=".9" pointer-events="none"/>`;
+    const tag=(y,pr)=>{const tx=fmt(pr),tw=tx.length*6.6+12;return`<g pointer-events="none"><rect x="${W-tw-4}" y="${y-9}" width="${tw}" height="18" rx="3" fill="${col}"/><text x="${W-10}" y="${y+4}" fill="#fff" font-size="11" font-weight="600" text-anchor="end">${esc(tx)}</text></g>`};
+    b+=tag(yt,hi)+tag(yb,lo);
+    const info=`${fmt(dp)} (${pc.toFixed(2).replace('.',',')}%) · ${nb} mum`,iw=info.length*6.3+16,ix=Math.max(4,Math.min(W-iw-4,mx-iw/2)),iy=yb+8;
+    b+=`<g pointer-events="none"><rect x="${ix}" y="${iy}" width="${iw}" height="20" rx="4" fill="var(--pn,#1e222d)" stroke="${col}" stroke-opacity=".6"/><text x="${ix+iw/2}" y="${iy+14}" fill="var(--tx,#d1d4dc)" font-size="11" font-weight="600" text-anchor="middle">${esc(info)}</text></g>`}
+   break}
   case'circle':{if(!p1)break;const r=Math.hypot(p1.x-p0.x,p1.y-p0.y);b=`<circle class="f" cx="${p0.x}" cy="${p0.y}" r="${r}" fill="${fc}" fill-opacity="${fo}" stroke="${col}" stroke-width="${w}" stroke-dasharray="${da}"/>`+lab(p0.x,p0.y+fs/3,'middle',0);break}
   case'arrow':{if(!p1)break;const an=Math.atan2(p1.y-p0.y,p1.x-p0.x),s=10+w*2;b=L(p0.x,p0.y,p1.x,p1.y)+`<polygon class="f" points="${p1.x},${p1.y} ${p1.x-s*Math.cos(an-.45)},${p1.y-s*Math.sin(an-.45)} ${p1.x-s*Math.cos(an+.45)},${p1.y-s*Math.sin(an+.45)}" fill="${col}"/>`+lab(p0.x,p0.y,'middle',p1.y>p0.y?-8:16);break}
   case'brush':{const dd='M'+P.map(q=>q.x.toFixed(1)+' '+q.y.toFixed(1)).join(' L');b=`<path d="${dd}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="${da}"/><path class="h" d="${dd}" fill="none"/>`;hd=[];break}
@@ -2778,7 +2785,7 @@ svg.addEventListener('pointermove',e=>{const p=pos(e);if(S.dmDrag){dmDragMove(p.
  if(S.pending&&S.tool!=='brush'&&S.tool!=='hl'){const q=fromScreen(p.x,p.y);if(q){S.pending.pts[S.pending.pts.length-1]=q;dirty()}}
 });
 function applyHandle(d,h,np){const P=d.pts;
- if(h==='c1'){P[0].t=np.t;P[1].p=np.p;return}if(h==='c2'){P[1].t=np.t;P[0].p=np.p;return}h=+h;
+ if(h==='c1'){P[0].t=np.t;P[1].p=np.p;return}if(h==='c2'){P[1].t=np.t;P[0].p=np.p;return}if(h==='ey0'){P[0].p=np.p;return}if(h==='ey1'){P[1].p=np.p;return}if(h==='ex0'){P[0].t=np.t;return}if(h==='ex1'){P[1].t=np.t;return}h=+h;
  if(d.type==='long'||d.type==='short'){if(h===0){P[0]={...np};P[2].t=np.t}else if(h===1)P[1]={...np};else P[2].p=np.p;return}
  if(d.type==='channel'){if(h===2){P[2].p=np.p;return}if(h===0){const off=P[2].p-P[0].p;P[0]={...np};P[2]={t:np.t,p:np.p+off};return}}
  if(d.type==='vline'){P[0].t=np.t;return}

@@ -417,7 +417,7 @@ function run(code,bars,inputs,opts){opts=opts||{};
  // ---- strateji motoru ----
  const SG={pos:0,entry:NaN,entryI:-1,pend:[],exitStop:NaN,exitLim:NaN,trades:[],eq:1,peak:1,dd:0,used:false};
  function closePos(px,why,bi){if(!SG.pos)return;const r=SG.pos*(px-SG.entry)/SG.entry;SG.trades.push({d:SG.pos,e:SG.entry,x:px,r,i0:SG.entryI,i1:bi});SG.eq*=1+r;if(SG.eq>SG.peak)SG.peak=SG.eq;SG.dd=Math.max(SG.dd,1-SG.eq/SG.peak);
-  marks.push({i:bi,t:why,up:SG.pos<0,c:why==='TP'?'#089981':why==='SL'?'#f23645':'#787b86'});SG.pos=0;SG.entry=NaN;SG.exitStop=NaN;SG.exitLim=NaN}
+  if(why!=='ÇEVİR')marks.push({i:bi,t:why,up:SG.pos<0,c:why==='TP'?'#089981':why==='SL'?'#f23645':'#787b86'});SG.pos=0;SG.entry=NaN;SG.exitStop=NaN;SG.exitLim=NaN}
  function openPos(d,px,bi){SG.pos=d;SG.entry=px;SG.entryI=bi;marks.push({i:bi,t:d>0?'AL':'SAT',up:d>0,c:null})}
  function stratBarStart(){if(!SG.pend.length&&!SG.pos)return;const o=O[i],h=H[i],l=L[i];
   for(const q of SG.pend){if(q.k==='entry'){if(SG.pos===q.d)continue;if(SG.pos)closePos(o,'ÇEVİR',i);openPos(q.d,o,i)}else if(q.k==='close'){if(SG.pos)closePos(o,'KAPAT',i)}}
