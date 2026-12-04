@@ -711,6 +711,7 @@ svg.i.dx .d{fill:currentColor;fill-opacity:.14;stroke:none;transition:fill-opaci
 .brand .bnm b{font-weight:800;color:var(--ac)}
 @media(max-width:900px){.brand .bnm{display:none}}
 #welc .wsk{background:transparent;border:0;color:#6b7385;padding:0 8px;font-weight:500}#welc .wsk:hover{color:#fff}
+#wl .sf{position:absolute;right:30px;top:50%;transform:translateY(-50%);width:22px;height:22px;display:grid;place-items:center;background:transparent;border:0;color:var(--mu);font-size:14px;cursor:pointer;opacity:0}#wl .wr:hover .sf{opacity:1}#wl .sf.on{color:#f7c948}#wlOnlyBtn.on{color:#f7c948!important}
 </style>
 </head>
 <body>
@@ -767,7 +768,7 @@ svg.i.dx .d{fill:currentColor;fill-opacity:.14;stroke:none;transition:fill-opaci
 </div>
 <aside id="side"><div id="sideRz" title="Genişliği ayarlamak için sürükleyin"></div>
  <div class="spane on" id="sp-wl">
-  <div class="wtb">İzleme listesi<span class="grow"></span><button id="addWl" title="Sembol ekle"><i data-ic="plus"></i></button><button id="wlMenu" title="Liste seçenekleri"><i data-ic="dots"></i></button></div>
+  <div class="wtb">İzleme listesi<span class="grow"></span><button id="wlOnlyBtn" title="Sadece favorileri göster" style="font-size:15px;line-height:1">☆</button><button id="addWl" title="Sembol ekle"><i data-ic="plus"></i></button><button id="wlMenu" title="Liste seçenekleri"><i data-ic="dots"></i></button></div>
   <div class="wlh2" id="wlHead"></div>
   <div id="wl"></div>
   <div id="det"></div>
@@ -1095,7 +1096,7 @@ const S={
  set:(()=>{const o=ls.get('set',{});const st={...DEFSET,...o};if(o.theme==='light'&&!o.bg)Object.assign(st,themeVals({...THEMES.acik,k:'acik'}));if(o.theme==='dark'&&!o.bg)st.theme='koyu';if(o.grid===false&&o.gv==null){st.gv=false;st.gh=false}if(o.up&&!o.upB){st.upB=st.upW=o.up;st.dnB=st.dnW=o.down}return st})(),
  ui:{accent:'#2962ff',dens:'normal',labels:true,left:true,bot:true,font:'Inter',sw:300,lgOpen:true,...ls.get('ui',{})},
  cmp:ls.get('cmp',[]),lay:ls.get('lay','1'),mcs:ls.get('mcs',[{key:'F:ETHUSDT',tf:'1h'},{key:'F:SOLUSDT',tf:'1h'},{key:'S:BTCUSDT',tf:'1d'}]),mcSync:ls.get('mcSync',true),
- flags:ls.get('flags',{}),wlSort:ls.get('wlSort',null),wlColl:ls.get('wlColl',{}),tpls:ls.get('tpls',[]),
+ flags:ls.get('flags',{}),wlSort:ls.get('wlSort',null),wlColl:ls.get('wlColl',{}),wlFav:ls.get('wlFav',[]),wlOnly:ls.get('wlOnly',false),tpls:ls.get('tpls',[]),
  favT:ls.get('favT',['trend','hline','hray','fib','rect','long','short','measure','text','brush']),favOn:ls.get('favOn',innerWidth>=700),favPos:ls.get('favPos',null),
  favInd:ls.get('favInd',['rsi','macd','ema','bb','smc','utbot','sqz','wt','vrvp','kzp']),indDef:ls.get('indDef',{}),dstyle:ls.get('dstyle',{}),myThemes:ls.get('myThemes',[]),side:ls.get('side','wl'),hotM:'up',perf:{},
  inds:ls.get('inds',null),
@@ -1919,7 +1920,7 @@ DEFS.push({id:'liqmap',n:'Likidasyon Isı Haritası + Canlı Likidasyonlar'+FUTN
  inp:[{g:'Tahmini likidasyon seviyeleri (model)'},{k:'heat',t:'bool',l:'Isı haritasını göster'},{k:'mode',t:'sel',l:'Görünüm',o:[['side','Sağda seviyeler (sade)'],['full','Tam ısı haritası (zaman boyunca)']]},{k:'nlv',t:'int',l:'Gösterilecek seviye sayısı'},{k:'lev',t:'sel',l:'Kaldıraç',o:[['all','Hepsi (10x–100x)'],['10','10x'],['25','25x'],['50','50x'],['100','100x']]},{k:'hist',t:'bool',l:'Likide olmuş (bitmiş) bantları da göster'},{k:'min',t:'int',l:'Gizlenecek en küçük yoğunluk (%)'},{k:'gain',t:'float',l:'Parlaklık / hassasiyet'},
   {g:'Gerçek likidasyonlar (canlı)'},{k:'bub',t:'bool',l:'Canlı likidasyon baloncuklarını göster'},{k:'lbl',t:'int',l:'Tutar etiketi için alt sınır (bin $)'}],
  lbl:o=>o&&o.max?`<span class="vv" style="color:#fde725">Üstte $${fmtBig(o.up)} short · Altta $${fmtBig(o.dn)} long likidite</span>`:''});
-DEF.liqmap=DEFS.at(-1);if(typeof I18N!=='undefined'&&I18N&&I18N.add)I18N.add({'Sağda seviyeler (sade)':'Levels on the right (clean)','Tam ısı haritası (zaman boyunca)':'Full heatmap (over time)'});
+DEF.liqmap=DEFS.at(-1);if(typeof I18N!=='undefined'&&I18N&&I18N.add)I18N.add({'★ Favoriler':'★ Favorites','Sadece favorileri göster':'Show favorites only','Tüm listeyi göster':'Show full list','Favorilere ekle':'Add to favorites','Favorilerden çıkar':'Remove from favorites','Henüz favori yok. Bir sembolün üstüne gelip ☆ yıldıza tıklayın.':'No favorites yet. Hover a symbol and click the ☆ star.','Sağda seviyeler (sade)':'Levels on the right (clean)','Tam ısı haritası (zaman boyunca)':'Full heatmap (over time)'});
 const FLOATP=new Set(['mult','fac','start','inc','max','off','sigma','pct','dev','kcm']);
 const PL={off:'Ofset',sigma:'Sigma',pct:'Yüzde',jaw:'Çene uzunluğu',teeth:'Diş uzunluğu',lips:'Dudak uzunluğu',per:'Periyot',dev:'Sapma',k1:'Kısa periyot',k2:'Orta periyot',k3:'Uzun periyot',streak:'Seri RSI uzunluğu',rank:'Yüzde sıra uzunluğu',wma:'WMA uzunluğu',long:'Uzun uzunluk',short:'Kısa uzunluk',ch:'Kanal uzunluğu',avg:'Ortalama uzunluğu',kcm:'Keltner çarpanı',len:'Uzunluk',mult:'Std. sapma / çarpan',atr:'ATR uzunluğu',fast:'Hızlı uzunluk',slow:'Yavaş uzunluk',sig:'Sinyal uzunluğu',k:'%K uzunluğu',d:'%D yumuşatma',smooth:'Yumuşatma',rsi:'RSI uzunluğu',stoch:'Stokastik uzunluk',conv:'Dönüşüm hattı',base:'Taban hattı',span:'Öncü B uzunluğu',disp:'Kaydırma',start:'Başlangıç',inc:'Artış',max:'Maksimum',fac:'Faktör',ma:'Hacim ortalaması'};
 const CATS={fav:'★ Favoriler',tpl:'Şablonlarım',all:'Tümü',trend:'Trend',osc:'Osilatörler',vol:'Hacim',vola:'Volatilite',fut:'Vadeli verileri',strat:'Stratejiler',my:'Benim göstergelerim'};
@@ -2228,17 +2229,17 @@ function renderWl(){
  const so=S.wlSort,hd=(c,t,cls='')=>`<button data-ws="${c}" class="${cls}${so&&so.c===c?' s':''}">${t}${so&&so.c===c?(so.d>0?' ▲':' ▼'):''}</button>`;
  $('#wlHead').innerHTML=`<span></span><span></span>${hd('s','Sembol')}${hd('p','Son')}${hd('d','Değ','hd')}${hd('c','Değ%')}`;
  const rows=wlRows();let h='';
- const cg=k=>{const c=symOf(k)?.cat||(isPerp(k)?'perp':'crypto');return c==='index'?'fund':c};[['perp','Kripto vadeli (sürekli)'],['crypto','Kripto spot'],['stock','Hisse'],['fund','Fon / Endeks'],['forex','Forex'],['commodity','Emtia']].forEach(([m,nm])=>{const g=rows.filter(k=>cg(k)===m);if(!g.length)return;const cl=!!S.wlColl[m];
+ const FV=new Set(S.wlFav||[]),cg=k=>{if(FV.has(k))return'fav';const c=symOf(k)?.cat||(isPerp(k)?'perp':'crypto');return c==='index'?'fund':c};const ob=$('#wlOnlyBtn');if(ob){ob.classList.toggle('on',!!S.wlOnly);ob.textContent=S.wlOnly?'★':'☆';ob.title=S.wlOnly?'Tüm listeyi göster':'Sadece favorileri göster'}[['fav','★ Favoriler'],['perp','Kripto vadeli (sürekli)'],['crypto','Kripto spot'],['stock','Hisse'],['fund','Fon / Endeks'],['forex','Forex'],['commodity','Emtia']].forEach(([m,nm])=>{if(S.wlOnly&&m!=='fav')return;const g=rows.filter(k=>cg(k)===m);if(!g.length)return;const cl=!!S.wlColl[m];
   h+=`<div class="wsec${cl?' cl':''}" data-wsec="${m}">${ic('chev')}${nm}<span class="cn">${g.length}</span></div>`;
-  if(!cl)h+=g.map(k=>{const{s:sy}=mk(k),sym=symOf(k);return`<div class="wr${k===S.key?' on':''}" data-k="${esc(k)}"><span class="fl" style="background:${S.flags[k]||'transparent'}"></span>${avatar(k)}<span class="n"><b>${esc(sym?.b||baseOf(k))}</b><i>${esc(sym?(sym.s.slice(sym.b.length)||''):'')}${isPerp(k)?'.P':''}</i><small>${esc(exOf(k))}${isPerp(k)?' · Sürekli':''}${sym?' · '+esc(sym.nm&&sym.cat!=='perp'?sym.nm:sym.q):''}</small></span><span class="p"></span><span class="d"></span><span class="c"></span><button class="x" data-x="${esc(k)}" title="Listeden çıkar">${ic('x')}</button></div>`}).join('')});
- $('#wl').innerHTML=h||'<div class="empty">Liste boş. + ile sembol ekleyin.</div>';
+  if(!cl)h+=g.map(k=>{const{s:sy}=mk(k),sym=symOf(k);return`<div class="wr${k===S.key?' on':''}" data-k="${esc(k)}"><span class="fl" style="background:${S.flags[k]||'transparent'}"></span>${avatar(k)}<span class="n"><b>${esc(sym?.b||baseOf(k))}</b><i>${esc(sym?(sym.s.slice(sym.b.length)||''):'')}${isPerp(k)?'.P':''}</i><small>${esc(exOf(k))}${isPerp(k)?' · Sürekli':''}${sym?' · '+esc(sym.nm&&sym.cat!=='perp'?sym.nm:sym.q):''}</small></span><span class="p"></span><span class="d"></span><span class="c"></span><button class="sf${FV.has(k)?' on':''}" data-f="${esc(k)}" title="${FV.has(k)?'Favorilerden çıkar':'Favorilere ekle'}">${FV.has(k)?'★':'☆'}</button><button class="x" data-x="${esc(k)}" title="Listeden çıkar">${ic('x')}</button></div>`}).join('')});
+ $('#wl').innerHTML=h||(S.wlOnly?'<div class="empty">Henüz favori yok. Bir sembolün üstüne gelip ☆ yıldıza tıklayın.</div>':'<div class="empty">Liste boş. + ile sembol ekleyin.</div>');
  updWl();
 }
 const lastWP={};
 function updWl(){$$('#wl .wr').forEach(r=>{const k=r.dataset.k,t=S.tick[k];if(!t)return;const pr=precOf(k);r.querySelector('.p').textContent=fmt(t.c,pr);
  const d=t.c-t.o,dd=r.querySelector('.d'),c=r.querySelector('.c');dd.textContent=(d>=0?'+':'')+fmt(d,pr);dd.className='d '+(d>=0?'up':'dn');c.textContent=pct(t.p);c.className='c '+(t.p>=0?'up':'dn');
  const lp=lastWP[k];if(lp!=null&&lp!==t.c){r.classList.remove('fu','fd');void r.offsetWidth;r.classList.add(t.c>lp?'fu':'fd');clearTimeout(r._ft);r._ft=setTimeout(()=>r.classList.remove('fu','fd'),700)}lastWP[k]=t.c})}
-$('#wl').addEventListener('click',e=>{const x=e.target.closest('[data-x]');if(x){S.wl=S.wl.filter(k=>k!==x.dataset.x);ls.set('wl',S.wl);renderWl();return}
+$('#wl').addEventListener('click',e=>{const f=e.target.closest('[data-f]');if(f){const k=f.dataset.f;S.wlFav=(S.wlFav||[]).includes(k)?S.wlFav.filter(x=>x!==k):[...(S.wlFav||[]),k];ls.set('wlFav',S.wlFav);renderWl();return}const x=e.target.closest('[data-x]');if(x){S.wl=S.wl.filter(k=>k!==x.dataset.x);S.wlFav=(S.wlFav||[]).filter(k=>k!==x.dataset.x);ls.set('wlFav',S.wlFav);ls.set('wl',S.wl);renderWl();return}
  const sec=e.target.closest('[data-wsec]');if(sec){const m=sec.dataset.wsec;S.wlColl[m]=!S.wlColl[m];ls.set('wlColl',S.wlColl);renderWl();return}
  const r=e.target.closest('.wr');if(r){pick(r.dataset.k);setMob('chart')}});
 $('#wlHead').addEventListener('click',e=>{const b=e.target.closest('[data-ws]');if(!b)return;const c=b.dataset.ws,so=S.wlSort;S.wlSort=!so||so.c!==c?{c,d:c==='s'?1:-1}:so.d===(c==='s'?1:-1)?{c,d:-so.d}:null;ls.set('wlSort',S.wlSort);renderWl()});
@@ -2246,10 +2247,10 @@ function wlMenu(k,at){const items=[{h:lbl(k)},{t:'Grafikte aç',ic:'cross',f:()=
  if(MCS.length)MCS.forEach((m,i)=>items.push({t:`Grafik ${i+2}'de aç`,ic:'lay1',f:()=>{S.mcs[i]={...S.mcs[i],key:k};ls.set('mcs',S.mcs);loadMc(m)}}));
  items.push({h:'Bayrak'},...FLAGS.map(([c,n])=>({t:n+' bayrak',ic:'flag',on:S.flags[k]===c,f:()=>{S.flags[k]=c;ls.set('flags',S.flags);renderWl()}})));
  if(S.flags[k])items.push({t:'Bayrağı kaldır',ic:'x',f:()=>{delete S.flags[k];ls.set('flags',S.flags);renderWl()}});
- items.push({h:'Liste'},{t:'Listeden çıkar',ic:'trash',f:()=>{S.wl=S.wl.filter(x=>x!==k);ls.set('wl',S.wl);renderWl()}});openPop(null,items,at)}
+ items.push({h:'Liste'},{t:(S.wlFav||[]).includes(k)?'Favorilerden çıkar':'Favorilere ekle',ic:'star',f:()=>{S.wlFav=(S.wlFav||[]).includes(k)?S.wlFav.filter(x=>x!==k):[...(S.wlFav||[]),k];ls.set('wlFav',S.wlFav);renderWl()}},{t:'Listeden çıkar',ic:'trash',f:()=>{S.wl=S.wl.filter(x=>x!==k);ls.set('wl',S.wl);renderWl()}});openPop(null,items,at)}
 $('#wl').addEventListener('contextmenu',e=>{const r=e.target.closest('.wr');if(!r)return;e.preventDefault();wlMenu(r.dataset.k,{x:e.clientX,y:e.clientY})});
-$('#wlMenu').dataset.pop=1;$('#wlMenu').onclick=e=>openPop(e.currentTarget,[{h:'İzleme listesi'},{t:'Sembol ekle',ic:'plus',f:()=>openSym('add')},
- {t:'Sıralamayı kaldır',ic:'sort',f:()=>{S.wlSort=null;ls.set('wlSort',null);renderWl()}},{t:'Bayraklı olanları en üste al',ic:'flag',f:()=>{S.wl.sort((a,b)=>(S.flags[b]?1:0)-(S.flags[a]?1:0));ls.set('wl',S.wl);S.wlSort=null;renderWl()}},
+$('#wlOnlyBtn').onclick=()=>{S.wlOnly=!S.wlOnly;ls.set('wlOnly',S.wlOnly);renderWl()};$('#wlMenu').dataset.pop=1;$('#wlMenu').onclick=e=>openPop(e.currentTarget,[{h:'İzleme listesi'},{t:'Sembol ekle',ic:'plus',f:()=>openSym('add')},
+ {t:S.wlOnly?'Tüm listeyi göster':'Sadece favorileri göster',ic:'star',f:()=>{S.wlOnly=!S.wlOnly;ls.set('wlOnly',S.wlOnly);renderWl()}},{t:'Sıralamayı kaldır',ic:'sort',f:()=>{S.wlSort=null;ls.set('wlSort',null);renderWl()}},{t:'Bayraklı olanları en üste al',ic:'flag',f:()=>{S.wl.sort((a,b)=>(S.flags[b]?1:0)-(S.flags[a]?1:0));ls.set('wl',S.wl);S.wlSort=null;renderWl()}},
  {t:'Tüm bayrakları temizle',ic:'x',f:()=>{S.flags={};ls.set('flags',S.flags);renderWl()}},{t:'Listeyi panoya kopyala',ic:'copy',f:()=>{try{navigator.clipboard.writeText(S.wl.map(lbl).join(', '));toast('Kopyalandı',S.wl.length+' sembol','',2000)}catch(e){}}}]);
 function renderDet(){
  const k=S.key,t=S.tick[k],{m,s}=mk(k),sy=S.syms.find(x=>x.k===k),dt=S.det;
