@@ -790,7 +790,7 @@ svg.i.dx .d{fill:currentColor;fill-opacity:.14;stroke:none;transition:fill-opaci
   <div id="wl"></div>
   <div id="det"></div>
  </div>
- <div class="spane" id="sp-trade"><div class="sph">Demo hesap<span style="display:flex;gap:6px"><button class="btn sm g" id="dmHideBtn" type="button" title="Demo pozisyon ve emirlerini grafikte gizle/göster">Grafikte gizle</button><button class="btn sm g" id="dmReset" type="button">Sıfırla</button></span></div><div id="trade" class="scrl"></div></div>
+ <div class="spane" id="sp-trade"><div class="sph"><span id="dmTtl">Demo hesap</span><span style="display:flex;gap:6px"><button class="btn sm g" id="dmHideBtn" type="button" title="Demo pozisyon ve emirlerini grafikte gizle/göster">Grafikte gizle</button><button class="btn sm g" id="dmReset" type="button">Sıfırla</button></span></div><div id="trade" class="scrl"></div></div>
  <div class="spane" id="sp-al"><div class="sph">Alarmlar<button class="btn sm" id="newAlarm">+ Alarm</button></div><div id="al" class="scrl"></div></div>
  <div class="spane" id="sp-obj"><div class="sph">Nesne ağacı<small>çizimler ve göstergeler</small></div><div id="obj" class="scrl"></div></div>
  <div class="spane" id="sp-dw"><div class="sph">Veri penceresi<small>imlecin olduğu mum</small></div><div id="dw" class="scrl"></div></div>
@@ -2057,7 +2057,7 @@ function legend(){
  <span><span class="k">${OHLC[0]}</span> <span class="${cl}">${fmt(c.open)}</span></span><span><span class="k">${OHLC[1]}</span> <span class="${cl}">${fmt(c.high)}</span></span>
  <span><span class="k">${OHLC[2]}</span> <span class="${cl}">${fmt(c.low)}</span></span><span><span class="k">${OHLC[3]}</span> <span class="${cl}">${fmt(c.close)}</span></span>
  <span class="${cl}">${ch>=0?'+':''}${fmt(ch)} (${pct(chp)})</span><span><span class="k">Hac</span> ${fmtBig(c.volume)}</span></div>`;
- if(S.ui.qt!==false){const lp=S.full.at(-1)?.close;h+=`<div class="qt"><button class="qs" data-qt="-1" title="Demo hesapta SAT">SAT<b>${fmt(lp)}</b></button><button class="qb" data-qt="1" title="Demo hesapta AL">AL<b>${fmt(lp)}</b></button></div>`}
+ if(S.ui.qt!==false){const lp=(S.replay?S.data:S.full).at(-1)?.close;h+=`<div class="qt"><button class="qs" data-qt="-1" title="Demo hesapta SAT">SAT<b>${fmt(lp)}</b></button><button class="qb" data-qt="1" title="Demo hesapta AL">AL<b>${fmt(lp)}</b></button></div>`}
  h+=S.cmp.map((k,ci)=>{const cs=cmpS[k],d=cs?.data;let v=null,ch=null;if(d&&d.length){const t=c.time;let q=null;for(let j=d.length-1;j>=0;j--)if(d[j].time<=t){q=d[j];break}if(q){v=q.value;const f=d[0].value;ch=(v-f)/f*100}}return`<div class="cmpr"><span style="width:10px;height:3px;border-radius:2px;background:${CMPC[ci%CMPC.length]}"></span><span>${esc(lbl(k))}</span><span style="color:${CMPC[ci%CMPC.length]}">${v==null?'':fmt(v,precOf(k))}${ch==null?'':' ('+pct(ch)+')'}</span><span class="ib"><button data-cmpx="${esc(k)}" title="Karşılaştırmadan kaldır">${ic('x')}</button></span></div>`}).join('');
  const ov=Object.values(R).filter(r=>r.def.pane===0);
  if(ov.length){if(S.lgOpen)h+=ov.map(r=>indRow(r,i)).join('');h+=`<button class="lgc" data-act="lgt">${S.lgOpen?'▴ Gizle':'▾ '+ov.length+' gösterge'}</button>`}
@@ -2918,14 +2918,14 @@ $('#alarmBtn').onclick=()=>alarmDlg();$('#newAlarm').onclick=()=>alarmDlg();
 const rbar=$('#rbar');let rTimer=null;
 $('#replayBtn').onclick=()=>{if(S.replay){exitReplay();return}if(!S.full.length)return;setTool('replay');$('#rhint').style.display='block'};
 function startReplayAt(x){XF=xform();const n=S.full.length,i=Math.max(30,Math.min(n-2,Math.round(lOfX(x))));$('#rhint').style.display='none';
- S.replay={i,i0:i,play:false,speed:1};S.data=S.full.slice(0,i+1);setTool('cursor');mainS.setData(mainData());computeAll(true);legend();renderRbar();
+ S.replay={i,i0:i,play:false,speed:1};S.data=S.full.slice(0,i+1);try{rpDemoIn()}catch(e){console.error(e)}setTool('cursor');mainS.setData(mainData());computeAll(true);legend();renderRbar();
  main.timeScale().scrollToPosition(8,false);$('#replayBtn').classList.add('on');mainEl.classList.add('rp');dirty()}
 function rStep(){const r=S.replay;if(!r)return;if(r.i>=S.full.length-1){rPause();toast('Tekrar oynatma','Son muma ulaşıldı. Çıkıp canlı grafiğe dönebilirsiniz.','',4000);return}
- r.i++;S.data.push(S.full[r.i]);if(S.ctype==='ha')mainS.setData(mainData());else mainS.update(mainData().at(-1));computeAll(false);if(S.hover==null)legend();renderRbar()}
+ r.i++;S.data.push(S.full[r.i]);try{rpBar(S.full[r.i])}catch(e){}if(S.ctype==='ha')mainS.setData(mainData());else mainS.update(mainData().at(-1));computeAll(false);if(S.hover==null)legend();renderRbar()}
 function rBack(){const r=S.replay;if(!r||r.i<=31)return;rPause();r.i--;S.data.pop();mainS.setData(mainData());computeAll(true);legend();renderRbar()}
 function rPlay(){const r=S.replay;r.play=true;clearInterval(rTimer);rTimer=setInterval(rStep,1000/r.speed);renderRbar()}
 function rPause(){if(!S.replay)return;S.replay.play=false;clearInterval(rTimer);renderRbar()}
-function exitReplay(silent){clearInterval(rTimer);S.replay=null;S.data=S.full;rbar.classList.remove('show');$('#replayBtn').classList.remove('on');mainEl.classList.remove('rp');if(silent)return;mainS.setData(mainData());computeAll(true);legend();main.timeScale().scrollToRealTime();dirty()}
+function exitReplay(silent){clearInterval(rTimer);try{if(S.replay)rpDemoOut()}catch(e){console.error(e)}S.replay=null;try{dmAfter()}catch(e){}S.data=S.full;rbar.classList.remove('show');$('#replayBtn').classList.remove('on');mainEl.classList.remove('rp');if(silent)return;mainS.setData(mainData());computeAll(true);legend();main.timeScale().scrollToRealTime();dirty()}
 function renderRbar(){const r=S.replay;if(!r){rbar.classList.remove('show');return}const c=S.full[r.i],n=S.full.length,pg=Math.round((r.i+1)/n*100);
  rbar.innerHTML=`<span class="rl">${ic('replay')}</span><button data-r="bk" title="Geri (1 mum) · Shift+←">${ic('back')}</button><button data-r="pp" class="play" title="${r.play?'Duraklat':'Oynat'} · Boşluk">${ic(r.play?'pause':'play')}</button><button data-r="st" title="İleri (1 mum) · Shift+→">${ic('next')}</button>
  <button data-r="sp" class="spd" title="Oynatma hızı">${String(r.speed).replace('.',',')}x</button><span class="rt">${esc(fmtTime(c.time))}<br><small style="color:#9fb0d6;font-weight:500">${n-1-r.i} mum ileride</small></span><button data-r="jump" title="Yeni başlangıç noktası seç">${ic('cross')}</button><button data-r="x" title="Tekrar oynatmadan çık, canlı grafiğe dön">${ic('x')}</button><div id="rprog"><i style="width:${pg}%"></i></div>`;rbar.classList.add('show');
@@ -3251,20 +3251,25 @@ S.demo={...clone(DM0),...ls.get('demo',{})};
 const DM={side:1,type:'market',unit:'USDT',lev:10,tab:'pos',amt:'',px:null};Object.assign(DM,{tpM:'price',slM:'price',tpV:'',slV:'',mm:'iso',ro:false,tpOn:false,slOn:false},ls.get('dmPref',{}));DM.tpV='';DM.slV='';DM.tpOn=false;DM.slOn=false;
 const trC=side=>side>0?(S.ui.buy||'#089981'):(S.ui.sell||'#f23645');const txtOn=c=>lum(c)>.62?'#131722':'#ffffff';
 const feeR=k=>isPerp(k)?.0004:.001;
-const pxOf=k=>S.tick[k]?.c??(k===S.key?S.full.at(-1)?.close:null);
+const pxOf=k=>S.replay&&k===S.key?S.data.at(-1)?.close:S.tick[k]?.c??(k===S.key?S.full.at(-1)?.close:null);
+const nowT=()=>S.replay&&S.data.length?S.data.at(-1).time*1000:Date.now();let rpDT=false;
+function rpDemoIn(){if(S.demoLive){S.demo.pos={};S.demo.ord=[];dmAfter();return}S.demoLive=S.demo;const R={...clone(DM0),...ls.get('demoR',{})};R.pos={};R.ord=[];S.demo=R;dmAfter();const tt=$('#dmTtl');if(tt)tt.textContent='Tekrar oynatma hesabı';
+ toast('Tekrar oynatmada demo işlem','Al/sat yapabilirsiniz: işlemler geçmiş fiyatlardan gerçekleşir, ayrı bir hesapta tutulur. Canlı demo hesabınız etkilenmez.','',6000)}
+function rpDemoOut(){if(!S.demoLive)return;const D=S.demo;for(const k in {...D.pos}){const p=D.pos[k],px=pxOf(k);if(px!=null)dmFill(k,-p.side,p.qty,px,p.lev,null,null,'close')}D.pos={};D.ord=[];ls.set('demoR',D);S.demo=S.demoLive;S.demoLive=null;const tt=$('#dmTtl');if(tt)tt.textContent='Demo hesap'}
+function rpBar(c){if(!S.demoLive)return;const k=S.key,seq=c.close>=c.open?[c.open,c.low,c.high,c.close]:[c.open,c.high,c.low,c.close];rpDT=true;try{seq.forEach(px=>demoTick(k,px))}finally{rpDT=false}dmSoon()}
 const fmtQ=q=>q>=100?fmt(q,2):q>=1?fmt(q,4):fmt(q,6);
 function liqOf(p,pre){if(p.lev<=1)return null;const mmr=.004;if(p.mm==='cross'){const st=dmStats(),mg=p.qty*p.entry/p.lev,buf=pre?st.free:st.free+mg;if(!(p.qty>0))return null;const l=p.entry-p.side*buf*(1-mmr)/p.qty;return l>0&&Math.abs(l-p.entry)/p.entry<.9?l:null}return p.side>0?p.entry*(1-1/p.lev+mmr):p.entry*(1+1/p.lev-mmr)}
 function upnl(k,p){const px=pxOf(k);return px==null?0:(px-p.entry)*p.qty*p.side}
 function dmStats(){let u=0,mg=0;for(const k in S.demo.pos){const p=S.demo.pos[k];u+=upnl(k,p);mg+=p.qty*p.entry/p.lev}const om=S.demo.ord.reduce((a,o)=>a+o.qty*o.price/o.lev,0);const eq=S.demo.bal+u;return{u,mg,om,eq,free:Math.max(0,eq-mg-om)}}
-let dmSaveT=null;const dmSave=()=>{clearTimeout(dmSaveT);dmSaveT=setTimeout(()=>ls.set('demo',S.demo),300)};
+let dmSaveT=null;const dmSave=()=>{clearTimeout(dmSaveT);const key=S.demoLive?'demoR':'demo',D=S.demo;dmSaveT=setTimeout(()=>ls.set(key,D),300)};
 function dmFill(k,side,qty,px,lev,tp,sl,kind,mm){const D=S.demo,r=feeR(k);let p=D.pos[k];
- if(p&&p.side!==side){const cq=Math.min(qty,p.qty),pnl=(px-p.entry)*cq*p.side,fee=cq*px*r;D.bal+=pnl-fee;D.hist.unshift({t:Date.now(),k,side,qty:cq,price:px,pnl,fee,kind:kind||'close',entry:p.entry});
+ if(p&&p.side!==side){const cq=Math.min(qty,p.qty),pnl=(px-p.entry)*cq*p.side,fee=cq*px*r;D.bal+=pnl-fee;D.hist.unshift({t:nowT(),k,side,qty:cq,price:px,pnl,fee,kind:kind||'close',entry:p.entry});
   p.qty-=cq;if(p.qty<=1e-12)delete D.pos[k];qty-=cq;if(qty<=1e-12){dmAfter();return true}p=D.pos[k]}
  if(!isPerp(k)&&side<0){dmAfter();return true}
  const need=qty*px/lev,st=dmStats();if(need>st.free+1e-9){toast('Yetersiz bakiye',`Gerekli marj ${fmt(need,2)} USDT, kullanılabilir ${fmt(st.free,2)} USDT.`,'',4500);dmAfter();return false}
  const fee=qty*px*r;D.bal-=fee;
- if(p){p.entry=(p.entry*p.qty+px*qty)/(p.qty+qty);p.qty+=qty;if(tp)p.tp=tp;if(sl)p.sl=sl}else D.pos[k]={side,qty,entry:px,lev,tp:tp||null,sl:sl||null,t:Date.now(),mm:mm||'iso'};
- D.hist.unshift({t:Date.now(),k,side,qty,price:px,pnl:0,fee,kind:'open'});if(!ls.get('tpSeen',false)){ls.set('tpSeen',true);TP.open=true;TP.min=false;ls.set('tpOpen',true)}dmAfter();return true}
+ if(p){p.entry=(p.entry*p.qty+px*qty)/(p.qty+qty);p.qty+=qty;if(tp)p.tp=tp;if(sl)p.sl=sl}else D.pos[k]={side,qty,entry:px,lev,tp:tp||null,sl:sl||null,t:nowT(),mm:mm||'iso'};
+ D.hist.unshift({t:nowT(),k,side,qty,price:px,pnl:0,fee,kind:'open'});if(!ls.get('tpSeen',false)){ls.set('tpSeen',true);TP.open=true;TP.min=false;ls.set('tpOpen',true)}dmAfter();return true}
 function dmAfter(){S.demo.hist=S.demo.hist.slice(0,300);dmSave();dmLines();renderDmSum();renderDmList();updDemoBtn();renderTpan()}
 // ---------- alt işlem paneli (TradingView tarzı) ----------
 const TP={tab:ls.get('tpTab','pos'),open:ls.get('tpOpen',false),min:ls.get('tpMin',false),h:ls.get('tpH',230)};
@@ -3296,7 +3301,7 @@ setInterval(tpTick,1000);
  $('#adX').onclick=()=>{ls.set('adHideUntil',Date.now()+10*60000);box.classList.remove('on');setTimeout(show,10*60000+1000)};
  setTimeout(()=>{try{(window.adsbygoogle=window.adsbygoogle||[]).push({})}catch(e){}},2500)})();
 function dmHideToggle(){S.ui.dmHide=!S.ui.dmHide;ls.set('ui',S.ui);dmLines();renderTpan();const b=$('#dmHideBtn');if(b)b.textContent=S.ui.dmHide?'Grafikte göster':'Grafikte gizle';toast(S.ui.dmHide?'Demo işlemler grafikte gizlendi':'Demo işlemler grafikte gösteriliyor','','',1800)}
-function demoTick(k,px){const D=S.demo,p=D.pos[k];if(!p&&!D.ord.length)return;let ch=false;
+function demoTick(k,px){if(S.demoLive&&!rpDT)return;const D=S.demo,p=D.pos[k];if(!p&&!D.ord.length)return;let ch=false;
  if(p){const lq=liqOf(p);let cp=null,kind=null;if(p.tp&&(p.side>0?px>=p.tp:px<=p.tp)){cp=p.tp;kind='tp'}else if(p.sl&&(p.side>0?px<=p.sl:px>=p.sl)){cp=p.sl;kind='sl'}else if(lq&&(p.side>0?px<=lq:px>=lq)){cp=lq;kind='liq'}
   if(cp!=null){dmFill(k,-p.side,p.qty,cp,p.lev,null,null,kind);toast(kind==='tp'?'Kâr al tetiklendi':kind==='sl'?'Zarar durdur tetiklendi':'Pozisyon likide oldu',`${lbl(k)} @ ${fmt(cp,precOf(k))}`,kind==='liq'?'al':'',7000);beep();ch=true}}
  for(const o of D.ord.slice()){if(o.k!==k)continue;const hit=o.type==='limit'?(o.side>0?px<=o.price:px>=o.price):(o.side>0?px>=o.price:px<=o.price);
@@ -3399,7 +3404,7 @@ function dmPref(){ls.set('dmPref',{lev:DM.lev,unit:DM.unit,mm:DM.mm,tpM:DM.tpM,s
 document.addEventListener('keydown',e=>{if(!e.shiftKey||e.ctrlKey||e.metaKey||e.altKey)return;const t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT'||t.isContentEditable))return;if($('.modal.show')||$('#cmdk.show'))return;
  const k=e.key.toLowerCase();if(k!=='b'&&k!=='s')return;e.preventDefault();e.stopPropagation();dmSubmit(k==='b'?1:-1,true)},true);
 // ---- grafik üstü sürüklenebilir pozisyon / TP / SL / emir etiketleri ----
-function dmSvg(){if(S.ui.dmOn===false||S.ui.dmHide||S.replay)return'';const k=S.key,p=S.demo.pos[k],W=S.W,dp=precOf(k);let h='';
+function dmSvg(){if(S.ui.dmOn===false||S.ui.dmHide)return'';const k=S.key,p=S.demo.pos[k],W=S.W,dp=precOf(k);let h='';
  const pill=(y,txt,c,attrs,btns,drag)=>{if(y==null||y<-10||y>S.H+10)return'';const w=txt.length*6.4+16,tw=w+btns.reduce((a,[l])=>a+l.length*7+16,0),x=Math.max(8,W-tw-96);let bx=x+w+4;
   const bh=btns.map(([lab,act,bc])=>{const bw=lab.length*7+12,o=`<g class="dmx" data-dma="${act}"><rect x="${bx}" y="${y-10}" width="${bw}" height="20" rx="4" fill="var(--pn)" stroke="${bc}"/><text x="${bx+bw/2}" y="${y+4}" fill="${bc}" font-size="11" font-weight="700" text-anchor="middle" class="t">${lab}</text></g>`;bx+=bw+4;return o}).join('');
   return`<g class="dmp${drag?' drag':''}" ${attrs}>${drag?`<line x1="0" x2="${x}" y1="${y}" y2="${y}" stroke="transparent" stroke-width="12"/><line x1="${bx}" x2="${W}" y1="${y}" y2="${y}" stroke="transparent" stroke-width="12"/>`:''}<rect x="${x}" y="${y-10}" width="${w}" height="20" rx="4" fill="${c}"/><text x="${x+8}" y="${y+4}" fill="${txtOn(c)}" font-size="11" font-weight="600" class="t">${esc(txt)}</text>${bh}</g>`};
