@@ -2019,6 +2019,7 @@ function rebuildInds(){
  subs.forEach((p,i)=>p.chart.applyOptions({timeScale:{visible:i===subs.length-1}}));
  computeAll(true);
  const r=main.timeScale().getVisibleLogicalRange();if(r)subs.forEach(p=>p.chart.timeScale().setVisibleLogicalRange(r));
+  MCS.forEach(m=>{try{mcInds(m)}catch(e){}});
  legend();renderObj();dirty();
 }
 function fitPanes(){const n=subs.length;if(!n)return;const avail=($('#center').clientHeight-30)*.6;subs.forEach(p=>{const inst=S.inds.find(i=>i.u===p.u);const want=inst?.h||(innerWidth<700?100:130);p.el.style.height=Math.max(48,Math.min(want,avail/n))+'px'})}
@@ -3168,15 +3169,35 @@ function createMc(i){if(!S.mcs[i])S.mcs[i]={key:MCDEF[i]||S.key,tf:'1h'};const e
  chart.subscribeCrosshairMove(p=>{if(p.sourceEvent&&S.mcSync)syncCross(m,p)});mcWall();loadMc(m)}
 function mcWall(){const w=$('#wall');if(!w)return;const on=w.classList.contains('on')&&!document.body.classList.contains('wallall'),src=w.firstElementChild;
  document.querySelectorAll('.mcw').forEach(x=>{x.classList.toggle('on',on);x.style.setProperty('--wd',w.style.getPropertyValue('--wd'));x.style.setProperty('--wb',w.style.getPropertyValue('--wb'));x.firstElementChild.style.cssText=on?src.style.cssText:''})}
+
+// yan grafiklere ana grafiğin göstergeleri
+function mcIndOk(inst){const d=DEF[inst.id];return d&&!d.special&&d.cat!=='fut'&&d.pl&&d.pl.length&&inst.id!=='vol'&&inst.id!=='vpane'&&inst.v!==false&&inst.hide!==true}
+function mcInds(m){(m.ind||[]).forEach(o=>{for(const k in o.s){try{m.chart.removeSeries(o.s[k])}catch(e){}}});m.ind=[];
+ const L=S.inds.filter(mcIndOk);let band=0;const B=.17,VT=.86;
+ L.forEach(inst=>{const def=DEF[inst.id],o={inst,def,s:{}};let sid=null;
+  if(def.pane===1){if(band>=3)return;sid='p'+inst.u;o.band=band++}
+  def.pl.forEach(pl=>{const q=sid?{...pl,scale:sid}:pl;try{const s=addPlot(m.chart,q,inst,def);if(!sid&&!def.big&&!pl.scale)s.applyOptions({priceFormat:mcPf(m)});o.s[pl.k]=s}catch(e){}});
+  if(sid)try{m.chart.priceScale(sid).applyOptions({scaleMargins:{top:VT-(o.band+1)*B+.015,bottom:1-VT+o.band*B+.015}})}catch(e){}
+  if(def.pl.some(pl=>pl.scale==='vol'))try{m.chart.priceScale('vol').applyOptions({scaleMargins:{top:.8,bottom:0}})}catch(e){}
+  const lvs=inst.lv||(def.lv||[]).map(v=>({v,c:'#787b86',on:true}));if(lvs.length){const s=o.s[def.pl[def.pl.length-1].k];if(s)lvs.filter(l=>l.on!==false&&isFinite(+l.v)).forEach(l=>{try{s.createPriceLine({price:+l.v,color:l.c||'#787b86',lineStyle:2,lineWidth:1,axisLabelVisible:false})}catch(e){}})}
+  m.ind.push(o)});
+ try{m.chart.priceScale('right').applyOptions({scaleMargins:{top:.08,bottom:band?1-VT+band*B+.02:.12}})}catch(e){}
+ mcIndCalc(m)}
+function mcIndCalc(m){const d=m.data;if(!d.length||!m.ind||!m.ind.length)return;const x=srcOf(d),n=d.length,st=n>1?d[n-1].time-d[n-2].time:60,T=i=>i<n?(i<0?d[0].time+i*st:d[i].time):d[n-1].time+(i-n+1)*st;
+ m.ind.forEach(o=>{let out;try{out=o.def.f(x,o.inst.p)}catch(e){return}if(!out)return;
+  o.def.pl.forEach(pl=>{const s=o.s[pl.k],arr=out[pl.k];if(!s||!arr)return;const off=pl.off?pl.off(o.inst.p):0,cols=pl.t==='hist'&&o.inst.c?.[pl.k]?null:out[pl.k+'C'],pts=[];
+   if(pl.t==='ohlc'){arr.forEach((v,i)=>{if(v&&i+off>=0){const q={time:T(i+off),open:v[0],high:v[1],low:v[2],close:v[3]};if(v[4]){q.color=v[4];q.wickColor=v[4];q.borderColor=v[4]}pts.push(q)}})}
+   else{let started=false;for(let i=0;i<arr.length;i++){const j=i+off;if(j<0)continue;const v=arr[i];if(v==null||!isFinite(v)){if(pl.gap&&started)pts.push({time:T(j)});continue}started=true;const p={time:T(j),value:v};if(cols&&cols[i])p.color=cols[i];pts.push(p)}}
+   try{s.setData(pts)}catch(e){}})})}
 function closeMc(m){if(m.ws){m.ws.onclose=null;try{m.ws.close()}catch(e){}}try{m.chart.remove()}catch(e){}m.el.remove()}
 async function loadMc(m){const c={...S.mcs[m.i]},{m:mm,s:sy}=mk(c.key);m.el.querySelector('.ms').innerHTML=avatar(c.key,18)+esc(lbl(c.key));m.el.querySelector('.mt').value=c.tf;
  if(m.ws){m.ws.onclose=null;try{m.ws.close()}catch(e){}m.ws=null}
  try{const j=await fetchK(c.key,c.tf,500);if(S.mcs[m.i].key!==c.key||S.mcs[m.i].tf!==c.tf||!MCS.includes(m))return;m.data=j;const dp=precOf(c.key);
-  mcRebuild(m);m.chart.applyOptions({localization:{locale:LOC,timeFormatter:fmtTime,priceFormatter:p=>fmt(p,dp)}});
+  mcRebuild(m);if(!m.ind)mcInds(m);else mcIndCalc(m);m.chart.applyOptions({localization:{locale:LOC,timeFormatter:fmtTime,priceFormatter:p=>fmt(p,dp)}});
   m.s.setData(xformData(m.data));m.v.setData(m.data.map(d=>({time:d.time,value:d.volume,color:(d.close>=d.open?S.set.up:S.set.down)+'66'})));const n=m.data.length;m.chart.timeScale().setVisibleLogicalRange({from:n-120,to:n+6});mcPrice(m)}
  catch(e){m.el.querySelector('.mp').textContent='bağlantı hatası';return}
  m.ws=subK(c.key,c.tf,cc=>{if(!MCS.includes(m))return;const l=m.data.at(-1);
-  if(l&&l.time===cc.time)m.data[m.data.length-1]=cc;else if(!l||cc.time>l.time)m.data.push(cc);else return;try{m.s.update(xformData(m.data.slice(S.ctype==='ha'?0:-2)).at(-1));m.v.update({time:cc.time,value:cc.volume,color:(cc.close>=cc.open?S.set.up:S.set.down)+'66'})}catch(_){}mcPrice(m)})}
+  if(l&&l.time===cc.time)m.data[m.data.length-1]=cc;else if(!l||cc.time>l.time)m.data.push(cc);else return;try{m.s.update(xformData(m.data.slice(S.ctype==='ha'?0:-2)).at(-1));m.v.update({time:cc.time,value:cc.volume,color:(cc.close>=cc.open?S.set.up:S.set.down)+'66'})}catch(_){}const nw=Date.now();if(!m.it||nw-m.it>1500||!l||cc.time>l.time){m.it=nw;mcIndCalc(m)}mcPrice(m)})}
 function mcPrice(m){const d=m.data;if(d.length<2)return;const l=d.at(-1),p=d.at(-2).close,ch=(l.close-p)/p*100;m.el.querySelector('.mp').innerHTML=`<span class="${ch>=0?'up':'dn'}">${fmt(l.close,precOf(S.mcs[m.i].key))} <small>${pct(ch)}</small></span>`}
 function syncCross(src,p){const t=p.time,all=[{chart:main,s:mainS,data:S.data,me:src===null},...MCS.map(x=>({chart:x.chart,s:x.s,data:x.data,me:x===src}))];
  all.forEach(o=>{if(o.me)return;try{if(t==null){o.chart.clearCrosshairPosition();return}const d=o.data;let lo=0,hi=d.length-1,q=null;while(lo<=hi){const md=(lo+hi)>>1;if(d[md].time<=t){q=d[md];lo=md+1}else hi=md-1}if(q)o.chart.setCrosshairPosition(q.close,q.time,o.s);else o.chart.clearCrosshairPosition()}catch(e){}})}
