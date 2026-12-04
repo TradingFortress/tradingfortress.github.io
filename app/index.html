@@ -1911,13 +1911,13 @@ function heatFull(){const r=S.hideInds?null:Object.values(R).find(x=>x.def.id===
  for(let ri=0;ri<rows;ri++){const base=ri*(cols+1);for(let c=0;c<cols;c++){const v0=grid[base+c];if(v0<=0)continue;const v=Math.min(1,Math.pow(v0/mx,.9)*gain);if(v<mn)continue;
   g.globalAlpha=.1+.7*v;g.fillStyle=virC(v);const x=xOfL(l0+c*step)-bs/2;g.fillRect(x,ri*rh,cw+.5,rh)}}g.globalAlpha=1}
 function heatSvg(r){const o=r.out,p=r.inst.p,W=S.W,H=S.H;let h='';
- if(p.live!==false){const{m,s}=mk(S.key);if(m==='F'){const bs=Math.abs(XF?.bs||6);S.liqs.forEach(q=>{if(q.s!==s)return;const x=xOfL(t2l(q.t)),y=yOfP(q.p);if(x==null||y==null||x<-30||x>W+30||y<-30||y>H+30)return;
+ if(p.bub===true){const{m,s}=mk(S.key);if(m==='F'){const bs=Math.abs(XF?.bs||6);S.liqs.forEach(q=>{if(q.s!==s)return;const x=xOfL(t2l(q.t)),y=yOfP(q.p);if(x==null||y==null||x<-30||x>W+30||y<-30||y>H+30)return;
    const rr=Math.max(3,Math.min(28,3+Math.sqrt(q.usd/1000)*1.1)),c=q.L?'#f23645':'#089981';h+=`<circle cx="${x}" cy="${y}" r="${rr}" fill="${c}" fill-opacity=".45" stroke="${c}" stroke-width="1.2"/>`;
    if(q.usd>=(p.lbl||50)*1000&&rr>=8)h+=`<text x="${x}" y="${y+3.5}" fill="#fff" font-size="9.5" font-weight="700" text-anchor="middle" class="t">${fmtBig(q.usd)}</text>`})}}
  return h}
-DEFS.push({id:'liqmap',n:'Likidasyon Isı Haritası + Canlı Likidasyonlar'+FUTN,s:'Likidasyon Haritası',cat:'fut',pane:0,special:'heat',full:1,p:{lev:'all',heat:true,hist:true,live:true,min:22,gain:1.1,lbl:50,mode:'side',nlv:3},pl:[],f:liqF,
+DEFS.push({id:'liqmap',n:'Likidasyon Isı Haritası + Canlı Likidasyonlar'+FUTN,s:'Likidasyon Haritası',cat:'fut',pane:0,special:'heat',full:1,p:{lev:'all',heat:true,hist:true,live:true,min:22,gain:1.1,lbl:50,mode:'side',nlv:3,bub:false},pl:[],f:liqF,
  inp:[{g:'Tahmini likidasyon seviyeleri (model)'},{k:'heat',t:'bool',l:'Isı haritasını göster'},{k:'mode',t:'sel',l:'Görünüm',o:[['side','Sağda seviyeler (sade)'],['full','Tam ısı haritası (zaman boyunca)']]},{k:'nlv',t:'int',l:'Gösterilecek seviye sayısı'},{k:'lev',t:'sel',l:'Kaldıraç',o:[['all','Hepsi (10x–100x)'],['10','10x'],['25','25x'],['50','50x'],['100','100x']]},{k:'hist',t:'bool',l:'Likide olmuş (bitmiş) bantları da göster'},{k:'min',t:'int',l:'Gizlenecek en küçük yoğunluk (%)'},{k:'gain',t:'float',l:'Parlaklık / hassasiyet'},
-  {g:'Gerçek likidasyonlar (canlı)'},{k:'live',t:'bool',l:'Canlı likidasyon baloncuklarını göster'},{k:'lbl',t:'int',l:'Tutar etiketi için alt sınır (bin $)'}],
+  {g:'Gerçek likidasyonlar (canlı)'},{k:'bub',t:'bool',l:'Canlı likidasyon baloncuklarını göster'},{k:'lbl',t:'int',l:'Tutar etiketi için alt sınır (bin $)'}],
  lbl:o=>o&&o.max?`<span class="vv" style="color:#fde725">Üstte $${fmtBig(o.up)} short · Altta $${fmtBig(o.dn)} long likidite</span>`:''});
 DEF.liqmap=DEFS.at(-1);if(typeof I18N!=='undefined'&&I18N&&I18N.add)I18N.add({'Sağda seviyeler (sade)':'Levels on the right (clean)','Tam ısı haritası (zaman boyunca)':'Full heatmap (over time)'});
 const FLOATP=new Set(['mult','fac','start','inc','max','off','sigma','pct','dev','kcm']);
