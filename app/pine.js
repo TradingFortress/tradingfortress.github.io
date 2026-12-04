@@ -191,6 +191,7 @@ const SIG={
  'plotcandle':['open','high','low','close','title','color','wickcolor','editable','show_last','bordercolor'],
  'plotbar':['open','high','low','close','title','color'],
  'hline':['price','title','color','linestyle','linewidth'],
+ 'fill':['plot1','plot2','color','title','editable','fillgaps','display'],'bgcolor':['color','offset','editable','show_last','title'],
  'indicator':['title','shorttitle','overlay'],'study':['title','shorttitle','overlay'],'strategy':['title','shorttitle','overlay'],
  'input':['defval','title'],'input.int':['defval','title','minval','maxval','step'],'input.float':['defval','title','minval','maxval','step'],'input.bool':['defval','title'],
  'input.source':['defval','title'],'input.string':['defval','title','options'],'input.color':['defval','title'],'input.timeframe':['defval','title'],'input.symbol':['defval','title'],'input.price':['defval','title'],'input.session':['defval','title'],'input.text_area':['defval','title'],
@@ -213,7 +214,7 @@ const ALIAS={sma:'ta.sma',ema:'ta.ema',rma:'ta.rma',wma:'ta.wma',vwma:'ta.vwma',
 function run(code,bars,inputs){
  NID=0;const lines=logicalLines(code);const P=new Parser(lines);const prog=P.parseBlock(lines.length?lines[0].ind:0);
  const n=bars.c.length,O=bars.o,H=bars.h,L=bars.l,C=bars.c,V=bars.v,Tm=bars.t.map(x=>x<1e11?x*1000:x);
- const plots=[],plotMap={},marks=[],ins=[],insMap={},warn=new Set(),meta={overlay:null,title:null};
+ const plots=[],plotMap={},marks=[],fills=[],fillMap={},bg=new Array(n).fill(null);let bgUsed=false;const marks_=marks,ins=[],insMap={},warn=new Set(),meta={overlay:null,title:null};
  let i=0,curPath='';const states={};const globals={};const fns={};const varInit=new Set();
  let strategyPos=0;
  const ser=(arr)=>({hist:arr});
@@ -350,7 +351,7 @@ function run(code,bars,inputs){
   if(name==='fixnan')return TA.fixnan(stOf(e.id),A[0]);
   if(['indicator','study','strategy'].includes(name)){if(meta.title==null){meta.title=A[0]||null;const ov=A[2];meta.overlay=ov==null?(name==='strategy'):!!ov}return NaN}
   if(name==='input'||name.startsWith('input.')){const def=A[0];const a0=e.args[0]||e.named.defval;if(name==='input.source'||(a0&&a0.k==='name'&&BI[a0.v]))return def;const title=String(A[1]!=null?A[1]:(e.named.title?A.title:'Girdi '+(ins.length+1)));
-   if(typeof def==='number'||typeof def==='boolean'){const key=e.id;if(!insMap[key]){insMap[key]={name:title,def};ins.push(insMap[key])}if(inputs&&title in inputs)return inputs[title];return def}
+   if(typeof def==='number'||typeof def==='boolean'){const key=e.id;if(!insMap[key]){insMap[key]={name:title,def};if(name==='input.float'||A.type==='__in_float'||(e.named.type&&e.named.type.v==='input.float'))insMap[key].float=1;ins.push(insMap[key])}if(inputs&&title in inputs)return inputs[title];return def}
    return def}
   if(name==='color.new')return colNew(A[0],A[1]);
   if(name==='color.rgb'){const t=A[3]==null?0:num(A[3]);return'rgba('+Math.round(num(A[0]))+','+Math.round(num(A[1]))+','+Math.round(num(A[2]))+','+(+(1-t/100).toFixed(3))+')'}
@@ -362,9 +363,9 @@ function run(code,bars,inputs){
    if(f==='length')return String(A[0]).length;if(f==='contains')return String(A[0]).includes(A[1]);if(f==='upper')return String(A[0]).toUpperCase();if(f==='lower')return String(A[0]).toLowerCase();if(f==='replace_all')return String(A[0]).split(A[1]).join(A[2]);if(f==='tonumber')return parseFloat(A[0]);if(f==='startswith')return String(A[0]).startsWith(A[1]);if(f==='endswith')return String(A[0]).endsWith(A[1]);if(f==='substring')return String(A[0]).substring(A[1],A[2]);
    return ''}
   if(name==='plot'){const st=e.id;let p=plotMap[st];const title=String(A[1]!=null?A[1]:'Çizgi '+(plots.length+1));
-   if(!p){p=plotMap[st]={name:title,data:new Array(n).fill(null),colors:new Array(n).fill(null),color:null,type:'line'};plots.push(p)}
-   const v=num(A[0]);p.data[i]=isNa(v)?null:v;const c=A[2];if(typeof c==='string'){p.colors[i]=c;if(!p.color)p.color=c}const sty=A[4];if(sty==='hist'||sty==='dots')p.type=sty;if(sty==='linebr')p.gap=1;return NaN}
-  if(name==='hline'){const st=e.id;let p=plotMap[st];if(!p){p=plotMap[st]={name:String(A[1]||'Seviye'),data:new Array(n).fill(null),colors:null,color:typeof A[2]==='string'?A[2]:'#787b86',type:'line'};plots.push(p)}p.data[i]=num(A[0]);return NaN}
+   if(!p){p=plotMap[st]={name:title,data:new Array(n).fill(null),colors:new Array(n).fill(null),color:null,type:'line',ix:plots.length};plots.push(p)}
+   const v=num(A[0]);p.data[i]=isNa(v)?null:v;const c=A[2];if(typeof c==='string'){p.colors[i]=c;if(!p.color)p.color=c}const sty=A[4];if(sty==='hist'||sty==='dots')p.type=sty;if(sty==='linebr')p.gap=1;return{__plot:p.ix}}
+  if(name==='hline'){const st=e.id;let p=plotMap[st];if(!p){p=plotMap[st]={name:String(A[1]||'Seviye'),data:new Array(n).fill(null),colors:null,color:typeof A[2]==='string'?A[2]:'#787b86',type:'line',ix:plots.length};plots.push(p)}p.data[i]=num(A[0]);return{__plot:p.ix}}
   if(name==='plotshape'||name==='plotchar'||name==='plotarrow'){const v=A[0];const on=name==='plotarrow'?num(v)!==0&&!isNa(v):truthy(v);if(!on)return NaN;
    let up;const loc=name==='plotchar'?A[3]:A[3],sty=name==='plotshape'?A[2]:null;if(name==='plotarrow')up=num(v)>0;else if(loc==='below')up=true;else if(loc==='above')up=false;else up=!(sty==='td'||sty==='ad'||sty==='ld');
    const txt=String(A[6]||(name==='plotchar'?A[2]:'')||A[1]||(up?'▲':'▼'));const col=name==='plotarrow'?(up?A[2]:A[3]):A[4];marks.push({i,t:txt.slice(0,12),up,c:typeof col==='string'?col:null});return NaN}
@@ -378,7 +379,9 @@ function run(code,bars,inputs){
   if(name==='strategy.close'||name==='strategy.close_all'){if(strategyPos!==0)marks.push({i,t:'KAPAT',up:strategyPos<0,c:'#787b86'});strategyPos=0;return NaN}
   if(name.startsWith('strategy.'))return NaN;
   if(name.startsWith('array.')){const f=name.slice(6);if(f.startsWith('new')||f==='from'){let a;if(f==='from')a=A.slice();else{const sz=Math.max(0,Math.round(num(A[0]||0)));a=new Array(sz).fill(A[1]===undefined?NaN:A[1])}a.__arr=1;return a}return ARR(f,A,e)}
-  if(['alert','alertcondition','bgcolor','fill','barcolor','runtime.log','log.info','log.warning','log.error','max_bars_back'].includes(name))return NaN;
+  if(name==='fill'){const a=A[0],b=A[1];if(a&&b&&a.__plot!=null&&b.__plot!=null){let f=fillMap[e.id];if(!f){f=fillMap[e.id]={a:a.__plot,b:b.__plot,colors:new Array(n).fill(null)};fills.push(f)}const c=A[2]!==undefined?A[2]:A.color;f.colors[i]=typeof c==='string'?c:(c===undefined?'rgba(41,98,255,0.1)':null)}return NaN}
+  if(name==='bgcolor'){const c=A[0]!==undefined?A[0]:A.color;if(typeof c==='string'){bg[i]=c;bgUsed=true}return NaN}
+  if(['alert','alertcondition','barcolor','runtime.log','log.info','log.warning','log.error','max_bars_back'].includes(name))return NaN;
   if(name==='runtime.error')throw new Error(String(A[0]));
   if(name==='timestamp'){const x=A.map(num);if(x.length>=3)return Date.UTC(x[0],x[1]-1,x[2],x[3]||0,x[4]||0,x[5]||0);return NaN}
   if(['year','month','dayofmonth','dayofweek','hour','minute','second'].includes(name)){const d=new Date(num(A[0]));return{year:d.getUTCFullYear(),month:d.getUTCMonth()+1,dayofmonth:d.getUTCDate(),dayofweek:d.getUTCDay()+1,hour:d.getUTCHours(),minute:d.getUTCMinutes(),second:d.getUTCSeconds()}[name]}
@@ -409,7 +412,7 @@ function run(code,bars,inputs){
   for(const k in states){const fr=states[k];if(fr.vars){for(const sc of[fr.vars,fr.loc||{}])for(const nm in sc){const v=sc[nm];if(v.isVar&&v.inited&&v.hist[i]===undefined)v.hist[i]=v.last}}}
   evalBlock(prog,scopes)}
  const P2=plots.map(p=>({name:p.name,data:p.data,color:p.color,type:p.type,gap:p.gap||0,colors:p.colors&&p.colors.some(c=>c&&c!==p.color)?p.colors:null}));
- return{P:P2,M:marks.slice(-400),I:ins,W:[...warn],meta}}
+ return{P:P2,M:marks.slice(-400),I:ins,W:[...warn],meta,F:fills.map(f=>({a:f.a,b:f.b,colors:f.colors})),BG:bgUsed?bg:null}}
 
 const isPine=code=>/^\s*\/\/\s*@version|^\s*(indicator|study|strategy)\s*\(/m.test(code);
 return{run,isPine}})();
