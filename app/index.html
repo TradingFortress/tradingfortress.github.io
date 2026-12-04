@@ -1890,7 +1890,7 @@ function heatDraw(){const r=S.hideInds?null:Object.values(R).find(x=>x.def.id===
  const maxW=Math.min(200,W*.2),gain=p.gain||1.1,mn=(p.min??22)/100,last=S.data.length?S.data[S.data.length-1].close:null,ly=last!=null?yOfP(last):null;
  for(let i=0;i<rows;i++){const v0=acc[i];if(v0<=0)continue;const v=Math.min(1,Math.pow(v0/mx,.8)*gain);if(v<mn*.5)continue;const w=Math.max(2,v*maxW);
   g.globalAlpha=.25+.6*v;g.fillStyle=virC(v);g.fillRect(W-w,i*rh,w,rh-1)}g.globalAlpha=1;
- const nl=Math.max(1,Math.min(8,p.nlv|0||3)),pick=(above)=>{const c=[];for(let i=0;i<rows;i++){const yc=i*rh+rh/2;if(acc[i]<=0)continue;if(ly!=null&&(above?yc>=ly:yc<=ly))continue;c.push(i)}c.sort((a,b)=>acc[b]-acc[a]);const sel=[];for(const i of c){if(sel.length>=nl)break;if(sel.every(j=>Math.abs(j-i)*rh>=22))sel.push(i)}return sel};
+ const nl=Math.max(1,Math.min(8,p.nlv|0||3)),pick=(above)=>{const c=[];for(let i=0;i<rows;i++){const yc=i*rh+rh/2;if(acc[i]<=0||yc<12||yc>H-12)continue;if(ly!=null&&(above?yc>=ly-10:yc<=ly+10))continue;c.push(i)}c.sort((a,b)=>acc[b]-acc[a]);const sel=[];for(const i of c){if(sel.length>=nl)break;if(sel.every(j=>Math.abs(j-i)*rh>=22))sel.push(i)}return sel};
  const lab=[...pick(true).map(i=>[i,1]),...pick(false).map(i=>[i,0])];
  g.font='600 11px -apple-system,Segoe UI,Roboto,sans-serif';g.textBaseline='middle';
  for(const[i,ab]of lab){const yc=i*rh+rh/2,pr=pOfY(yc);if(pr==null)continue;const txt=`${fmt(pr)}  ·  $${fmtBig(acc[i])}`,tw=g.measureText(txt).width,bx=W-maxW-tw-22,col=ab?'#f23645':'#089981';
