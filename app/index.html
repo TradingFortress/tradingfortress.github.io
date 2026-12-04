@@ -2351,7 +2351,8 @@ function renderTfFav(){$('#tfFav').innerHTML=S.fav.map(t=>`<button class="tfb" d
 function markTf(){$$('[data-tf]').forEach(b=>b.classList.toggle('on',b.dataset.tf===S.tf));const inFav=S.fav.includes(S.tf);$('#tfMore').innerHTML=(inFav?'':`<span style="color:var(--ac);font-weight:500">${esc(TFS.find(x=>x[0]===S.tf)?.[1])}</span>`)+ic('chev')}
 function setTf(tf){S.tf=tf;ls.set('tf',tf);markTf();loadChart()}
 $('#tfFav').addEventListener('click',e=>{const b=e.target.closest('[data-tf]');if(b)setTf(b.dataset.tf)});
-$('#tfMore').dataset.pop=1;$('#tfMore').onclick=e=>openPop(e.currentTarget,[{h:'Zaman dilimi (★ = üst çubukta)'},...TFS.map(t=>({t:(S.fav.includes(t[0])?'★ ':'☆ ')+t[2],on:t[0]===S.tf,f:()=>setTf(t[0])})),{h:'Üst çubuk'},{t:'Bu dilimi üst çubuğa ekle/çıkar',f:()=>{S.fav=S.fav.includes(S.tf)?S.fav.filter(x=>x!==S.tf):[...S.fav,S.tf].sort((a,b)=>TFSEC[a]-TFSEC[b]);ls.set('fav',S.fav);renderTfFav()}}]);
+function tfFavToggle(tf){const on=!S.fav.includes(tf);if(!on&&S.fav.length<=1){toast('En az bir dilim kalmalı','Üst çubukta en az bir zaman dilimi bulunmalı.','',3000);return true}S.fav=on?[...S.fav,tf].sort((a,b)=>TFSEC[a]-TFSEC[b]):S.fav.filter(x=>x!==tf);ls.set('fav',S.fav);renderTfFav();return on}
+$('#tfMore').dataset.pop=1;$('#tfMore').onclick=e=>openPop(e.currentTarget,[{h:'Zaman dilimi (★ = üst çubukta)'},...TFS.map(t=>({t:t[2],on:t[0]===S.tf,star:S.fav.includes(t[0]),sf:()=>tfFavToggle(t[0]),f:()=>setTf(t[0])})),{h:'Üst çubuk'},{t:'Bu dilimi üst çubuğa ekle/çıkar',f:()=>{S.fav=S.fav.includes(S.tf)?S.fav.filter(x=>x!==S.tf):[...S.fav,S.tf].sort((a,b)=>TFSEC[a]-TFSEC[b]);ls.set('fav',S.fav);renderTfFav()}}]);
 $('#typeBtn').dataset.pop=1;$('#typeBtn').onclick=e=>openPop(e.currentTarget,CTYPES.map(([k,t])=>({t,ic:k,on:S.ctype===k,f:()=>{S.ctype=k;ls.set('ctype',k);mkMain();rebuildInds();dirty()}})));
 
 // ---------------- gösterge penceresi ----------------
