@@ -279,7 +279,7 @@ aside{border-left:1px solid var(--ln);background:var(--pn);display:flex;flex-dir
 .mch button:hover,.mch select:hover{background:var(--hv)}
 .mch .mp{margin-left:auto;font-variant-numeric:tabular-nums;font-size:12px;font-weight:600;white-space:nowrap}
 .mch .av{width:18px;height:18px;font-size:7px}
-.mcc{flex:1;position:relative;min-height:0}
+.mcc{flex:1;position:relative;min-height:0;z-index:1}.mch{position:relative;z-index:1}.mcw{position:absolute;inset:0;z-index:0;pointer-events:none;display:none;overflow:hidden}.mcw.on{display:block}.mcw i{position:absolute;inset:-24px;background-position:center;filter:blur(var(--wb,0px))}.mcw::after{content:'';position:absolute;inset:0;background:var(--bg);opacity:var(--wd,.35)}
 #pplus{position:absolute;z-index:6;width:20px;height:20px;border-radius:4px;background:var(--pn);border:1px solid var(--ln);display:none;place-items:center;color:var(--ink);box-shadow:0 2px 8px #0005;padding:0}
 #pplus:hover{background:var(--ac);color:#fff;border-color:var(--ac)}
 #pplus svg.i{width:14px;height:14px;stroke-width:2.2}
@@ -3015,7 +3015,8 @@ function settingsDlg(){const bak=clone(S.set),bakUI=clone(S.ui);const s=S.set;
 let wallImg=null;
 function fileToWall(f){return new Promise((res,rej)=>{if(!/^image\//.test(f.type))return rej(new Error('Lütfen bir resim dosyası seçin.'));const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const M=2560,sc=Math.min(1,M/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.86))};im.onerror=()=>rej(new Error('Resim açılamadı.'));im.src=r.result};r.onerror=()=>rej(r.error);r.readAsDataURL(f)})}
 async function setWallFile(f){try{const d=await fileToWall(f);if(!await IDB.set('wall',d))throw new Error('Tarayıcı resmi kaydedemedi.');wallImg=d;S.set.wall='img';ls.set('set',S.set);applyTheme();toast('Arka plan ayarlandı','Karartma ve bulanıklığı Ayarlar › Görünüm bölümünden değiştirebilirsiniz.','',4000)}catch(e){toast('Arka plan ayarlanamadı',String(e.message||e),'',5000)}}
-async function applyWall(){const w=$('#wall');if(!w)return;const s=S.set,i=w.firstElementChild;w.classList.toggle('on',!!s.wall);document.body.classList.toggle('wallall',!!s.wall&&!!s.wAll);if(!s.wall){i.style.backgroundImage='';return}
+async function applyWall(){try{await applyWall0()}finally{try{mcWall()}catch(e){}}}
+async function applyWall0(){const w=$('#wall');if(!w)return;const s=S.set,i=w.firstElementChild;w.classList.toggle('on',!!s.wall);document.body.classList.toggle('wallall',!!s.wall&&!!s.wAll);if(!s.wall){i.style.backgroundImage='';return}
  w.style.setProperty('--wd',(s.wDim??35)/100);w.style.setProperty('--wb',(s.wBlur||0)+'px');i.style.backgroundSize=s.wFit==='contain'?'contain':s.wFit==='repeat'?'auto':'cover';i.style.backgroundRepeat=s.wFit==='repeat'?'repeat':'no-repeat';
  if(s.wall==='img'){if(!wallImg)wallImg=await IDB.get('wall');i.style.background='';i.style.backgroundImage=wallImg?`url("${wallImg}")`:'';i.style.backgroundSize=s.wFit==='contain'?'contain':s.wFit==='repeat'?'auto':'cover';i.style.backgroundRepeat=s.wFit==='repeat'?'repeat':'no-repeat';i.style.backgroundPosition='center'}else{i.style.backgroundImage='';i.style.background=WALLS[s.wall]?.css||''}}
 function applyThemeUI(){const dark=lum(S.set.bg)<.5;document.documentElement.dataset.theme=dark?'dark':'light';document.documentElement.style.setProperty('--bg',S.set.bg);const m=$('meta[name=theme-color]');if(m)m.content=S.set.bg}
@@ -3158,13 +3159,15 @@ function mcCols(){const st=S.set;return{upColor:st.up,downColor:st.down,borderVi
 function applyLayout(){const l=innerWidth<560?(['2v'].includes(S.lay)?S.lay:'1'):innerWidth<900&&lcount(S.lay)>4?'4':S.lay;$('#area').className='L'+l;const need=lcount(l)-1;while(MCS.length>need)closeMc(MCS.pop());while(MCS.length<need)createMc(MCS.length);
  $('#layBtn').innerHTML=ic('lay'+l)+'<span class="lbl">'+(lcount(l)>1?lcount(l)+' grafik':'Düzen')+'</span><svg class="chv" width="8" height="8" viewBox="0 0 8 8"><path d="M1 2.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>';setTimeout(()=>window.fitTop&&fitTop(),0);setTimeout(()=>{fitPanes();placeFav();dirty()},80)}
 function createMc(i){if(!S.mcs[i])S.mcs[i]={key:MCDEF[i]||S.key,tf:'1h'};const el=document.createElement('div');el.className='mc';
- el.innerHTML=`<div class="mch"><button class="ms" title="Sembol değiştir"></button><select class="mt" title="Zaman dilimi">${TFS.map(t=>`<option value="${t[0]}">${t[1]}</option>`).join('')}</select><span class="mp"></span><button class="mo" title="Ana grafikte aç">${ic('full')}</button></div><div class="mcc"></div>`;
+ el.innerHTML=`<div class="mcw"><i></i></div><div class="mch"><button class="ms" title="Sembol değiştir"></button><select class="mt" title="Zaman dilimi">${TFS.map(t=>`<option value="${t[0]}">${t[1]}</option>`).join('')}</select><span class="mp"></span><button class="mo" title="Ana grafikte aç">${ic('full')}</button></div><div class="mcc"></div>`;
  $('#area').appendChild(el);const chart=LC.createChart(el.querySelector('.mcc'),mcOpts()),s_=addPriceSeries(chart,()=>[]),v=chart.addHistogramSeries({priceScaleId:'v',priceFormat:{type:'volume'},lastValueVisible:false,priceLineVisible:false});
  chart.priceScale('v').applyOptions({scaleMargins:{top:.82,bottom:0}});const m={i,el,chart,s:s_,v,ws:null,data:[]};m.s=addPriceSeries(chart,()=>m.data);try{chart.removeSeries(s_)}catch(e){}MCS.push(m);
  el.querySelector('.ms').onclick=()=>openSym('mc'+i);
  el.querySelector('.mt').onchange=ev=>{S.mcs[i]={...S.mcs[i],tf:ev.target.value};ls.set('mcs',S.mcs);loadMc(m)};
  el.querySelector('.mo').onclick=()=>{const c=S.mcs[i];S.tf=c.tf;ls.set('tf',S.tf);markTf();if(c.key!==S.key)pick(c.key);else loadChart()};
- chart.subscribeCrosshairMove(p=>{if(p.sourceEvent&&S.mcSync)syncCross(m,p)});loadMc(m)}
+ chart.subscribeCrosshairMove(p=>{if(p.sourceEvent&&S.mcSync)syncCross(m,p)});mcWall();loadMc(m)}
+function mcWall(){const w=$('#wall');if(!w)return;const on=w.classList.contains('on')&&!document.body.classList.contains('wallall'),src=w.firstElementChild;
+ document.querySelectorAll('.mcw').forEach(x=>{x.classList.toggle('on',on);x.style.setProperty('--wd',w.style.getPropertyValue('--wd'));x.style.setProperty('--wb',w.style.getPropertyValue('--wb'));x.firstElementChild.style.cssText=on?src.style.cssText:''})}
 function closeMc(m){if(m.ws){m.ws.onclose=null;try{m.ws.close()}catch(e){}}try{m.chart.remove()}catch(e){}m.el.remove()}
 async function loadMc(m){const c={...S.mcs[m.i]},{m:mm,s:sy}=mk(c.key);m.el.querySelector('.ms').innerHTML=avatar(c.key,18)+esc(lbl(c.key));m.el.querySelector('.mt').value=c.tf;
  if(m.ws){m.ws.onclose=null;try{m.ws.close()}catch(e){}m.ws=null}
