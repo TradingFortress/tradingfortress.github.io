@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="tr" data-theme="dark">
-<head>
+<head><script>if(!(window.ReactNativeWebView||window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.tf||/TradingFortressApp/i.test(navigator.userAgent)||/kaynak=ios/.test(location.search))){var s=document.createElement("script");s.async=1;s.src="https://www.googletagmanager.com/gtag/js?id=G-TE2BX8HFV9";document.head.appendChild(s);window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments)};gtag("js",new Date());gtag("config","G-TE2BX8HFV9")}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f1218">
@@ -399,7 +399,7 @@ aside.wide .wr,aside.wide .wlh2{grid-template-columns:4px 22px minmax(0,1fr) 80p
 .tsi:hover,.tsi.on{background:var(--hv)}.tsi .i{width:22px;height:22px;flex:none}.tsi span{flex:1}.tsi kbd{font-size:10px;color:var(--mu)}
 .tsi .st{font-style:normal;color:var(--mu);opacity:.35;padding:0 2px}.tsi:hover .st{opacity:.8}.tsi .st.on{color:#f7a600;opacity:1}
 .emo{display:grid;grid-template-columns:repeat(8,1fr);gap:4px}.emo button{font-size:22px;padding:6px 0;background:none;border:1px solid transparent;border-radius:6px;cursor:pointer}.emo button:hover{background:var(--hv);border-color:var(--ln)}
-#main.erasing{cursor:crosshair}#main.erasing #draw g.d:hover{opacity:.35}
+#main.erasing{cursor:crosshair}#main.erasing #draw g.d.hv .hd{pointer-events:all}
 .lqs{display:flex;justify-content:space-between;padding:10px 12px 4px}.lqs small{display:block;color:var(--mu);font-size:11px}.lqs b{font-size:16px}
 .lqb{margin:2px 12px;height:6px;border-radius:3px;background:#089981;overflow:hidden}.lqb i{display:block;height:100%;background:#f23645}
 .lqn{color:var(--mu);font-size:11px;padding:4px 12px 2px}
@@ -2487,7 +2487,7 @@ function gOf(d,sel,pv){
 function renderDraws(){
  S.W=mainEl.clientWidth-(main.priceScale('right').width()||0);S.H=mainEl.clientHeight-(subs.length?0:(main.timeScale().height()||0));XF=xform();
  let h=`<defs><clipPath id="clp"><rect width="${Math.max(0,S.W)}" height="${Math.max(0,S.H)}"/></clipPath></defs><g clip-path="url(#clp)">`+specialSvg();
- if(!S.hidden)S.draws.forEach(d=>{h+=gOf(d,d.id===S.sel,false)});
+ if(!S.hidden)S.draws.forEach(d=>{h+=gOf(d,d.id===S.sel||d.id===S.hovD,false)});
  if(S.pending)h+=gOf(S.pending,false,true);
  if(S.zoom)h+=`<rect x="${Math.min(S.zoom.x0,S.zoom.x1)}" y="0" width="${Math.abs(S.zoom.x1-S.zoom.x0)}" height="${S.H}" fill="#2962ff" fill-opacity=".15" stroke="#2962ff" stroke-dasharray="4 4"/>`;
  if(S.tool==='replay'&&S.rx!=null)h+=`<rect x="${S.rx}" y="0" width="${Math.max(0,S.W-S.rx)}" height="${S.H}" fill="#2962ff" fill-opacity=".12"/><line x1="${S.rx}" x2="${S.rx}" y1="0" y2="${S.H}" stroke="#2962ff" stroke-width="2"/>`;
@@ -2523,7 +2523,9 @@ function setTool(t){
  if(t==='cursor')t=S.cursor;
  if(['cross','dot','arrowc'].includes(t)){S.cursor=t;ls.set('cursor',t);const v=t==='cross';[...charts(),...MCS.map(m=>m.chart)].forEach(c=>c.applyOptions({crosshair:{vertLine:{visible:v},horzLine:{visible:v}}}));mainEl.style.cursor=t==='arrowc'?'default':t==='dot'?'cell':''}
  if(S.tool==='replay'&&t!=='replay'){$('#rhint').style.display='none';S.rx=null}
- S.tool=t;S.pending=null;svg.classList.toggle('active',isDraw(t));mainEl.classList.toggle('erasing',t==='eraser');if(isDraw(t))S.sel=null;renderTools();renderFav();dirty()}
+ S.tool=t;S.pending=null;svg.classList.toggle('active',isDraw(t));if(isDraw(t))S.hovD=null;mainEl.classList.toggle('erasing',t==='eraser');if(isDraw(t))S.sel=null;renderTools();renderFav();dirty()}
+svg.addEventListener('pointerover',e=>{if(svg.classList.contains('active')||e.buttons)return;const g=e.target.closest('g.d[data-id]');const id=g?g.dataset.id:null;if(id&&id!==S.hovD){S.hovD=id;dirty()}});
+svg.addEventListener('pointerout',e=>{if(!S.hovD)return;const to=e.relatedTarget;if(to&&to.closest&&to.closest('g.d[data-id]')?.dataset.id===S.hovD)return;S.hovD=null;dirty()});
 const favbar=$('#favbar');
 function toggleFavTool(t){S.favT=S.favT.includes(t)?S.favT.filter(x=>x!==t):[...S.favT,t];ls.set('favT',S.favT);if(S.favT.length&&!S.favOn){S.favOn=true;ls.set('favOn',true)}renderFav();return S.favT.includes(t)}
 function renderFav(){const show=S.favOn&&S.favT.length;favbar.classList.toggle('hide',!show);$('#favBtn')?.classList.toggle('on',!!S.favOn);if(!show)return;
