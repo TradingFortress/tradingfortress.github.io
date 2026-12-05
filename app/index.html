@@ -2779,7 +2779,18 @@ function finish(){const d=S.pending;S.pending=null;if(!d)return;
  if(d.type==='emoji')emojiPick(d,true);else if(['text','note','comment','callout'].includes(d.type))editText(d,true);
  if(S.keepDraw&&d.type!=='measure'){S.sel=null;dirty();return}setTool('cursor');dirty()}
 function pos(e){const r=mainEl.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
+// Çizim aracı veya tekrar oynat seçiliyken grafiği sürükleyerek kaydırma (TradingView gibi):
+// basılı tutup sürüklersen grafik kayar; sürüklemeden tıklarsan nokta konur.
 function onDown(e){
+ if(e.button===2)return;const tool=S.tool;
+ if(tool==='replay'||(isDraw(tool)&&!['zoom','brush','hl'].includes(tool))){if(e.button!==0&&e.pointerType==='mouse')return;e.preventDefault();
+  let p0=null;try{p0=main.timeScale().scrollPosition()}catch(_){}
+  S.panTry={cx:e.clientX,cy:e.clientY,pos0:p0,moved:false,id:e.pointerId,ev:{button:0,clientX:e.clientX,clientY:e.clientY,pointerId:e.pointerId,target:e.target,preventDefault(){}}};
+  try{svg.setPointerCapture(e.pointerId)}catch(_){}return}
+ onDownCore(e)}
+function panMove(e){const pt=S.panTry,dx=e.clientX-pt.cx,dy=e.clientY-pt.cy;if(!pt.moved){if(Math.hypot(dx,dy)<6)return false;pt.moved=true;svg.style.cursor='grabbing'}
+ const bs=main.timeScale().options().barSpacing||6;if(pt.pos0!=null)main.timeScale().scrollToPosition(pt.pos0-dx/bs,false);return true}
+function onDownCore(e){
  if(e.button===2)return;if(!isDraw(S.tool)&&dmPtr(e))return;const p=pos(e),tool=S.tool;XF=xform();
  if(tool==='replay'){e.preventDefault();startReplayAt(p.x);return}
  if(isDraw(tool)){e.preventDefault();
@@ -2801,6 +2812,7 @@ function onDown(e){
 }
 svg.addEventListener('pointerdown',onDown);
 svg.addEventListener('pointermove',e=>{const p=pos(e);if(S.dmDrag){dmDragMove(p.y);return}
+ if(S.panTry&&panMove(e))return;
  if(S.tool==='replay'){S.rx=p.x;dirty();return}
  if(S.brushing){const q=fromScreen(p.x,p.y,false);if(q)S.pending.pts.push(q);dirty();return}
  if(S.zoom){S.zoom.x1=p.x;dirty();return}
@@ -2816,11 +2828,13 @@ function applyHandle(d,h,np){const P=d.pts;
  if(d.type==='channel'){if(h===2){P[2].p=np.p;return}if(h===0){const off=P[2].p-P[0].p;P[0]={...np};P[2]={t:np.t,p:np.p+off};return}}
  if(d.type==='vline'){P[0].t=np.t;return}
  P[h]={...np}}
-function endPointer(){
+function endPointer(ev){
+ if(S.panTry){const pt=S.panTry;S.panTry=null;svg.style.cursor='';if(!pt.moved&&ev&&ev.type==='pointerup')onDownCore(pt.ev);else dirty();return}
  if(S.dmDrag){dmDragEnd();return}
  if(S.brushing){S.brushing=false;if(S.pending&&S.pending.pts.length>1)finish();else{S.pending=null;dirty()}return}
  if(S.zoom){const z=S.zoom;S.zoom=null;if(Math.abs(z.x1-z.x0)>8){const a=lOfX(Math.min(z.x0,z.x1)),b=lOfX(Math.max(z.x0,z.x1));main.timeScale().setVisibleLogicalRange({from:a,to:b})}setTool('cursor');return}
  if(S.drag){if(S.drag.moved)saveDraws();S.drag=null;charts().forEach(c=>c.applyOptions({handleScroll:true,handleScale:true}));dirty();updUndo()}}
+svg.addEventListener('wheel',e=>{if(!svg.classList.contains('active'))return;e.preventDefault();svg.style.pointerEvents='none';const el=document.elementFromPoint(e.clientX,e.clientY);svg.style.pointerEvents='';if(el&&el!==svg)el.dispatchEvent(new WheelEvent('wheel',{deltaX:e.deltaX,deltaY:e.deltaY,deltaMode:e.deltaMode,clientX:e.clientX,clientY:e.clientY,ctrlKey:e.ctrlKey,shiftKey:e.shiftKey,metaKey:e.metaKey,bubbles:true,cancelable:true}))},{passive:false});
 svg.addEventListener('pointerup',endPointer);svg.addEventListener('pointercancel',endPointer);
 svg.addEventListener('dblclick',e=>{const g=e.target.closest('g.d');if(!g)return;const d=S.draws.find(x=>x.id===g.dataset.id);if(d)drawSettings(d)});
 main.subscribeClick(()=>{if(S.sel&&!S.drag){S.sel=null;dirty()}});
