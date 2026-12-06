@@ -46,7 +46,11 @@ class Parser{
  childBlock(parent){const ln=this.L[this.p];if(!ln||ln.ind<=parent.ind)throw new PErr('Blok boş',parent.line);return this.parseBlock(ln.ind)}
  parseStmt(ln){this.p++;const T=lex(ln.text,ln.line);const E=new ExprP(T,ln.line,this,ln);
   const first=T[0];
-  if(first.t==='id'&&(first.v==='import'||first.v==='type'||first.v==='export'&&T[1]&&T[1].v==='type'))throw new PErr('"'+first.v+'" desteklenmiyor',ln.line);
+  if(first.t==='id'&&first.v==='import'){let al=null;for(let k=1;k<T.length;k++)if(T[k].t==='id'&&T[k].v==='as'&&T[k+1]){al=T[k+1].v;break}
+   const segs=T.slice(1).filter(t=>t.t==='id'&&t.v!=='as').map(t=>t.v);if(!al){const nm=segs.filter(x=>!/^\d+$/.test(x));al=nm[nm.length-1]}
+   const ai=T.findIndex((t,k)=>k>0&&t.t==='id'&&t.v==='as');const path=T.slice(1,ai>0?ai:T.length).map(t=>t.v).join('');return{k:'import',alias:al,path,line:ln.line}}
+  if(first.t==='id'&&(first.v==='type'||first.v==='export'&&T[1]&&T[1].v==='type'))throw new PErr('"'+first.v+'" desteklenmiyor',ln.line);
+  if(first.t==='id'&&T[1]&&T[1].v==='.'){let j=1;while(T[j]&&T[j].v==='.'&&T[j+1]&&T[j+1].t==='id')j+=2;if(j>1&&T[j]&&[':=','=','+=','-='].includes(T[j].v)){E.i=j+1;const rhs=E.expr();E.end();return{k:'fieldset',e:rhs,line:ln.line}}}
   if(first.t==='id'&&first.v==='if'){E.i=1;return this.ifTail(E,ln)}
   if(first.t==='id'&&first.v==='for'){E.i=1;return this.forStmt(E,ln)}
   if(first.t==='id'&&first.v==='while'){E.i=1;const cond=E.expr();return{k:'while',cond,body:this.childBlock(ln),line:ln.line}}
@@ -102,7 +106,7 @@ class ExprP{
  un(){if(this.isId('not')){this.i++;return{k:'not',a:this.un()}}if(this.isOp('-')){this.i++;return{k:'neg',a:this.un()}}if(this.isOp('+')){this.i++;return this.un()}return this.post()}
  post(){let a=this.prim();for(;;){
   if(this.isOp('.')){this.i++;const t=this.T[this.i++];if(!t||t.t!=='id')throw new PErr('Üye adı bekleniyordu',this.line);a=a.k==='name'?{k:'name',v:a.v+'.'+t.v}:{k:'mem',o:a,v:t.v};
-   if(this.isOp('<')&&this.T[this.i+1]&&this.T[this.i+1].t==='id'&&this.T[this.i+2]&&this.T[this.i+2].v==='>'){this.i+=3}continue}
+   if(this.isOp('<')&&this.T[this.i+1]&&this.T[this.i+1].t==='id'){let j=this.i+1;while(this.T[j]&&(this.T[j].t==='id'||this.T[j].v==='.'||this.T[j].v===','))j++;if(this.T[j]&&this.T[j].v==='>'&&this.T[j+1]&&this.T[j+1].v==='(')this.i=j+1}continue}
   if(this.isOp('(')){this.i++;const args=[],named={};while(!this.isOp(')')){if(this.pk()&&this.pk().t==='id'&&this.T[this.i+1]&&this.T[this.i+1].v==='='){const nm=this.T[this.i].v;this.i+=2;named[nm]=this.expr()}else args.push(this.expr());if(this.isOp(','))this.i++;else if(!this.isOp(')'))throw new PErr('"," veya ")" bekleniyordu',this.line)}this.i++;a={k:'call',f:a,args,named,id:++NID,line:this.line};continue}
   if(this.isOp('[')){this.i++;const ix=this.expr();this.eat(']');a={k:'idx',a,ix,id:++NID};continue}
   return a}}
@@ -230,7 +234,7 @@ function run(code,bars,inputs,opts){opts=opts||{};
   'shape.triangleup':'tu','shape.triangledown':'td','shape.arrowup':'au','shape.arrowdown':'ad','shape.labelup':'lu','shape.labeldown':'ld','shape.circle':'c','shape.cross':'x','shape.xcross':'x','shape.diamond':'d','shape.square':'s','shape.flag':'f',
   'plot.style_line':'line','plot.style_linebr':'linebr','plot.style_stepline':'line','plot.style_stepline_diamond':'line','plot.style_histogram':'hist','plot.style_columns':'hist','plot.style_area':'line','plot.style_areabr':'line','plot.style_circles':'dots','plot.style_cross':'dots',
   'timeframe.period':'60','timeframe.multiplier':60,'timeframe.isintraday':true,'timeframe.isdaily':false,'timeframe.isweekly':false,'timeframe.ismonthly':false,'timeframe.isminutes':true,'timeframe.isseconds':false,
-  'syminfo.ticker':'SYMBOL','syminfo.tickerid':'SYMBOL','syminfo.mintick':0.01,'syminfo.pointvalue':1,'syminfo.currency':'USD','syminfo.basecurrency':'BTC','syminfo.type':'crypto',
+  'syminfo.ticker':'SYMBOL','syminfo.prefix':'EXCHANGE','syminfo.session':'regular','syminfo.timezone':'Etc/UTC','syminfo.description':'SYMBOL','syminfo.root':'SYMBOL','syminfo.tickerid':'SYMBOL','syminfo.mintick':0.01,'syminfo.pointvalue':1,'syminfo.currency':'USD','syminfo.basecurrency':'BTC','syminfo.type':'crypto',
   'math.pi':Math.PI,'math.e':Math.E,'barmerge.gaps_off':0,'barmerge.gaps_on':1,'barmerge.lookahead_off':0,'barmerge.lookahead_on':1,'display.all':1,'display.none':0,'display.data_window':1,'display.pane':1,
   'hline.style_dashed':1,'hline.style_dotted':1,'hline.style_solid':0,'size.auto':'','size.tiny':'','size.small':'','size.normal':'','size.large':'','size.huge':'',
   'extend.none':0,'extend.left':0,'extend.right':0,'extend.both':0,'xloc.bar_index':'bi','xloc.bar_time':'bt','yloc.price':'p','yloc.abovebar':'above','yloc.belowbar':'below',
@@ -258,6 +262,8 @@ function run(code,bars,inputs,opts){opts=opts||{};
   case'decl':{const top=scopes[scopes.length-1];let v=top[s.name];if(!v||!Object.prototype.hasOwnProperty.call(top,s.name))v=mkVar(top,s.name,s.isVar);
    if(s.isVar){if(v.inited){if(v.hist[i]===undefined)v.hist[i]=v.last;return v.hist[i]}const val=ev(s.e,scopes);v.inited=true;v.hist[i]=val;v.last=val;return val}
    const val=ev(s.e,scopes);v.hist[i]=val;return val}
+  case'import':return NaN;
+  case'fieldset':{try{ev(s.e,scopes)}catch(_){}return NaN}
   case'assign':{const v=lookup(scopes,s.name);if(!v)throw new PErr('Tanımsız değişken: '+s.name,s.line);let val=ev(s.e,scopes);
    if(s.op!==':='){const cur=readVar(v),r=num(val);val=s.op==='+='?(typeof cur==='string'?cur+val:cur+r):s.op==='-='?cur-r:s.op==='*='?cur*r:s.op==='/='?cur/r:cur%r}
    v.hist[i]=val;if(v.isVar)v.last=val;return val}
@@ -298,7 +304,10 @@ function run(code,bars,inputs,opts){opts=opts||{};
  function argv(e,scopes,name){const sig=SIG[name]||[];const A=e.args.map(a=>ev(a,scopes));const out=A.slice();for(const k in e.named){const ix=sig.indexOf(k);const val=ev(e.named[k],scopes);if(ix>=0)out[ix]=val;else out[k]=val}return out}
  function arrM(name){return name.startsWith('array.')?name.slice(6):null}
 
+ const LIBS={};
  function call(e,scopes){let name=e.f.k==='name'?e.f.v:null;
+  {let root=e.f;while(root&&root.k==='mem')root=root.o;const rn=root&&root.k==='name'?String(root.v).split('.')[0]:null;if(rn&&LIBS[rn]){for(const a of e.args)try{ev(a,scopes)}catch(_){}return{__draw:true}}}
+  if(name==='map.new'||(name&&name.startsWith('map.new')))return{__draw:true};
   // method çağrısı: obj.push(x) gibi
   if(e.f.k==='mem'||(name&&name.includes('.')&&!/^(ta|math|str|color|input|request|strategy|array|label|line|box|table|linefill|polyline|chart|timeframe|syminfo|ticker|runtime|log|matrix|map|alert)\./.test(name))){
    let objE,meth;if(e.f.k==='mem'){objE=e.f.o;meth=e.f.v}else{const p=name.lastIndexOf('.');objE={k:'name',v:name.slice(0,p)};meth=name.slice(p+1)}
@@ -345,7 +354,14 @@ function run(code,bars,inputs,opts){opts=opts||{};
     case'sum':return TA.sum(stOf(e.id),A[0],A[1]);case'random':return Math.random()*((x[1]??1)-(x[0]??0))+(x[0]??0);case'round_to_mintick':return Math.round(x[0]*100)/100;case'todegrees':return x[0]*180/Math.PI;case'toradians':return x[0]*Math.PI/180;
     case'sin':return Math.sin(x[0]);case'cos':return Math.cos(x[0]);case'tan':return Math.tan(x[0]);case'atan':return Math.atan(x[0]);case'asin':return Math.asin(x[0]);case'acos':return Math.acos(x[0]);}
    throw new Error('Desteklenmeyen fonksiyon: '+name)}
-  if(name==='nz'){const a=A[0];return isNa(a)?(A[1]==null?0:A[1]):a}
+  if((name==='time'||name==='time_close')&&A.length){const tk=tfKey(A[0]);const t0=Tm[i];if(tk==null)return NaN;if(!tk)return name==='time'?t0:t0+(Tm[1]-Tm[0]||60000);
+    const k=+tk.slice(0,-1),u=tk.slice(-1),d=new Date(t0);let st,en;
+    if(u==='m'||u==='h'||u==='d'){const ms=k*SECS[u]*1000;st=Math.floor(t0/ms)*ms;en=st+ms}
+    else if(u==='w'){const day=Math.floor(t0/864e5);const mon=day-((new Date(day*864e5).getUTCDay()+6)%7);st=mon*864e5;en=st+k*7*864e5}
+    else{const tot=d.getUTCFullYear()*12+d.getUTCMonth();const sm=tot-(tot%k);st=Date.UTC(Math.floor(sm/12),sm%12,1);const em=sm+k;en=Date.UTC(Math.floor(em/12),em%12,1)}
+    return name==='time'?st:en}
+   if(name==='color'&&A.length===1)return A[0];
+   if(name==='nz'){const a=A[0];return isNa(a)?(A[1]==null?0:A[1]):a}
   if(name==='na')return isNa(A[0]);
   if(name==='int')return isNa(A[0])?NaN:Math.trunc(num(A[0]));if(name==='float')return num(A[0]);if(name==='bool')return truthy(A[0]);if(name==='string')return String(A[0]);
   if(name==='fixnan')return TA.fixnan(stOf(e.id),A[0]);
@@ -436,6 +452,8 @@ function run(code,bars,inputs,opts){opts=opts||{};
  const G=globals;const scopes=[G];
  // fonksiyonları önce kaydet
  for(const s of prog)if(s.k==='fn')fns[s.name]=s;
+ for(const s of prog)if(s.k==='import'&&s.alias){LIBS[s.alias]=s.path;}
+ {const lk=Object.values(LIBS);if(lk.length)warn.add('Harici kütüphane desteklenmiyor ('+lk.join(', ')+'): bu kütüphaneleri kullanan kısım (tablo vb.) atlandı, indikatörün geri kalanı çalışıyor')}
  for(i=0;i<n;i++){
   stratBarStart();
   // var değişkenleri taşı
