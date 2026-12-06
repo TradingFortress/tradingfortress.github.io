@@ -2104,7 +2104,7 @@ function legend(){
  const d=S.data;if(!d.length){$('#lg').innerHTML='';return}
  const i=S.hover!=null&&S.hover>=0&&S.hover<d.length?S.hover:d.length-1,c=d[i],up=c.close>=c.open,cl=up?'up':'dn',ch=c.close-c.open,chp=ch/c.open*100,tfl=TFS.find(t=>t[0]===S.tf)?.[1]||S.tf;
  const{m}=mk(S.key);
- let h=`<div class="r1"><span class="nm">${avatar(S.key,18)}${esc(lbl(S.key))} · ${esc(tfl)} · ${esc(exOf(S.key))}${isPerp(S.key)?' Vadeli':' Spot'}</span>
+ let h=`<div class="r1"><span class="nm">${avatar(S.key,18)}${esc(lbl(S.key))} · ${esc(tfl)} · ${esc(exOf(S.key))}${isPerp(S.key)?' Vadeli':m==='BI'?'':' Spot'}</span>
  <span><span class="k">${OHLC[0]}</span> <span class="${cl}">${fmt(c.open)}</span></span><span><span class="k">${OHLC[1]}</span> <span class="${cl}">${fmt(c.high)}</span></span>
  <span><span class="k">${OHLC[2]}</span> <span class="${cl}">${fmt(c.low)}</span></span><span><span class="k">${OHLC[3]}</span> <span class="${cl}">${fmt(c.close)}</span></span>
  <span class="${cl}">${ch>=0?'+':''}${fmt(ch)} (${pct(chp)})</span><span><span class="k">Hac</span> ${fmtBig(c.volume)}</span></div>`;
@@ -2172,7 +2172,7 @@ const EXL={
  BG:async()=>{const[c,t]=await Promise.all([getJSON('https://api.bitget.com/api/v2/mix/market/contracts?productType=USDT-FUTURES'),getJSON('https://api.bitget.com/api/v2/mix/market/tickers?productType=USDT-FUTURES')]);const L=[];
   (c.data||[]).filter(s=>s.symbolStatus==='normal'&&s.symbolType==='perpetual').forEach(s=>{const rwa=s.isRwa==='YES'||s.isRwa===true,cat=rwa?tradCat(s.baseCoin):'perp';L.push({k:'BG:'+s.symbol,s:s.symbol,id:s.symbol,b:s.baseCoin,q:s.quoteCoin,m:'BG',prec:+s.pricePlace,cat,nm:rwa?tradName(s.baseCoin,cat):''})});
   addSyms(L);EXT.BG(t)},
- BI:async()=>{const l=await getJSON(`${BIW}/bist/list`);if(!Array.isArray(l))return;addSyms(l.map(([c,n,ix])=>({k:'BI:'+c,s:c,id:c,b:c,q:'TRY',m:'BI',prec:2,cat:ix?'index':'bist',nm:ix?n:biName(n),ix:!!ix})));
+ BI:async()=>{const l=await getJSON(`${BIW}/bist/list`);if(!Array.isArray(l))return;addSyms(l.map(([c,n,ix])=>({k:'BI:'+c,s:c,id:c,b:c,q:'TRY',m:'BI',prec:2,cat:'bist',nm:ix?n:biName(n),ix:!!ix})));
   const all=l.map(x=>x[0]),pop=new Set(BIPOP),ord=[...BIPOP,...all.filter(c=>!pop.has(c))];for(let i=0;i<ord.length;i+=200)EXT.BI(ord.slice(i,i+200)).then(()=>{if($('#mSym').classList.contains('show'))renderQ()}).catch(()=>{})}};
 const EXT={
  BY:j=>(j.result?.list||[]).forEach(t=>{S.tick['BY:'+t.symbol]=tick2(+t.lastPrice,+t.prevPrice24h,+t.highPrice24h,+t.lowPrice24h,+t.turnover24h)}),
@@ -2180,7 +2180,7 @@ const EXT={
  OK:async()=>{const[a,b]=await Promise.all([getJSON('https://www.okx.com/api/v5/market/tickers?instType=SWAP'),getJSON('https://www.okx.com/api/v5/market/tickers?instType=SPOT')]);
   (a.data||[]).forEach(t=>{S.tick['OK:'+t.instId]=tick2(+t.last,+t.open24h,+t.high24h,+t.low24h,+t.volCcy24h*+t.last)});(b.data||[]).forEach(t=>{S.tick['OKS:'+t.instId]=tick2(+t.last,+t.open24h,+t.high24h,+t.low24h,+t.volCcy24h)})},
  BG:j=>(j.data||[]).forEach(t=>{S.tick['BG:'+t.symbol]=tick2(+t.lastPr,+t.open24h,+t.high24h,+t.low24h,+t.quoteVolume)}),
- BI:async c=>{if(!c.length)return;const j=await getJSON(`${BIW}/bist/q?s=${c.join(',')}`);for(const[k,t]of Object.entries(j||{}))if(t&&isFinite(t.c))S.tick['BI:'+k]=tick2(+t.c,+t.o,+t.h,+t.l,(+t.v||0)*+t.c)}};
+ BI:async c=>{if(!c.length)return;const j=await getJSON(`${BIW}/bist/q?s=${c.join(',')}`);for(const[k,t]of Object.entries(j||{}))if(t&&isFinite(t.c)){const p=S.tick['BI:'+k],c=+t.c;S.tick['BI:'+k]=tick2(c,+t.o,Math.max(+t.h||c,p&&p.o===+t.o?p.h:c,c),Math.min(+t.l||c,p&&p.o===+t.o?p.l:c,c),Math.max((+t.v||0)*c,p&&p.o===+t.o?p.q||0:0))}}};
 let exLoaded=false;
 async function loadOtherEx(){await Promise.allSettled(Object.entries(EXL).map(([m,f])=>f().catch(()=>{})));fillNames();exLoaded=true;
  if($('#mSym').classList.contains('show'))renderQ();renderWl();if(!isBin(S.key))renderDet()}
@@ -3174,7 +3174,7 @@ $('#hot').addEventListener('click',e=>{const r=e.target.closest('[data-k]');if(r
 function renderNote(){$('#noteSym').textContent=lbl(S.key);$('#note').value=ls.get('note_'+S.key,'')}
 $('#note').addEventListener('input',()=>ls.set('note_'+S.key,$('#note').value));
 async function loadPerf(){const k=S.key,{m,s}=mk(k);if(S.perf[k]&&Date.now()-S.perf[k].at<36e5){renderDet();return}
- try{const j=await fetchK(k,'1d',400);S.perf[k]={at:Date.now(),d:j.map(x=>({t:x.time,c:x.close}))};if(k===S.key)renderDet()}catch(e){}}
+ try{const j=await fetchK(k,'1d',400);S.perf[k]={at:Date.now(),d:j.map(x=>({t:x.time,c:x.close}))};if(mk(k).m==='BI'&&j.length&&S.tick[k]){const d=j.at(-1),t=S.tick[k];t.h=Math.max(d.high,t.c);t.l=Math.min(d.low,t.c);t.q=(d.volume||0)*t.c}if(k===S.key)renderDet()}catch(e){}}
 function perfHtml(k,price){const pf_=S.perf[k];if(!pf_||!pf_.d.length||!price)return'';const d=pf_.d,last=d[d.length-1].t,yb=new Date(new Date().getFullYear(),0,1).getTime()/1000;
  const at=t=>{let r=null;for(const x of d){if(x.t<=t)r=x;else break}return r?.c??d[0].c};
  const P=[['1H',last-7*86400],['1A',last-30*86400],['3A',last-90*86400],['6A',last-182*86400],['YB',yb-86400],['1Y',last-365*86400]];
