@@ -1076,6 +1076,19 @@ const REST={F:'https://fapi.binance.com/fapi/v1',S:'https://api.binance.com/api/
 const WSF=['wss://fstream.binance.com/market/ws/','wss://fstream.binance.com/ws/'];let wsFi=0;
 const WSB={get F(){return WSF[wsFi]},S:'wss://stream.binance.com:9443/ws/'};
 const WSD={F:'wss://fstream.binance.com/public/ws/',S:'wss://stream.binance.com:9443/ws/'};
+// ---- bölge engeli (ör. ABD): Binance ana adresleri erişilemezse herkese açık veri adresine geç ----
+let GEO=false;const GEO_S='https://data-api.binance.vision/api/v3',GEO_WS='wss://data-stream.binance.vision/ws/';
+const geoTr=()=>document.documentElement.lang!=='en';
+const geoMsg=()=>geoTr()?['Bölgenizde Binance vadeli verisi yok','Binance bu bölgeden vadeli piyasa verisine erişimi engelliyor. Grafikler Binance spot verisiyle gösteriliyor; likidasyon akışı, likidasyon haritası, fonlama ve açık pozisyon verileri bu bölgede kullanılamaz.']:['Binance futures data unavailable in your region','Binance blocks futures market data from this region. Charts use Binance spot data; the liquidation feed, liquidation heatmap, funding and open interest are not available here.'];
+function geoUrl(u){if(u.startsWith('https://api.binance.com/api/v3'))return GEO_S+u.slice(30);const f=u.match(/^https:\/\/fapi\.binance\.com\/fapi\/v1\/(klines|ticker\/24hr|ticker\/price)(\?.*)?$/);return f?GEO_S+'/'+f[1]+(f[2]||''):null}
+function geoOn(){if(GEO)return;GEO=true;try{document.body.classList.add('geo')}catch(e){}
+ const sp=k=>typeof k==='string'&&k.startsWith('F:')?'S:'+k.slice(2):k;
+ setTimeout(()=>{try{const g=geoMsg();toast(g[0],g[1],'',12000)}catch(e){}
+  try{if(!URLQ.get('k')&&S.key.startsWith('F:')){S.key=sp(S.key);ls.set('key',S.key);loadChart()}}catch(e){}
+  try{if(Array.isArray(S.mcs)){S.mcs=S.mcs.map(c=>({...c,key:sp(c.key)}));ls.set('mcs',S.mcs);if(S.lay&&S.lay!=='1')applyLayout()}}catch(e){}
+  try{renderLiq()}catch(e){}},600)}
+(()=>{const W0=window.WebSocket;if(!W0)return;const W=function(u,p){if(GEO&&typeof u==='string'&&!/forceOrder/.test(u)){const m=u.match(/^wss:\/\/(?:stream\.binance\.com:9443|fstream\.binance\.com)\/(?:market\/|public\/)?ws\/(.*)$/);if(m)u=GEO_WS+m[1]}return p===undefined?new W0(u):new W0(u,p)};W.prototype=W0.prototype;['CONNECTING','OPEN','CLOSING','CLOSED'].forEach((k,i)=>{try{Object.defineProperty(W,k,{value:i})}catch(e){}});window.WebSocket=W})();
+
 const THEMES={
  koyu:{n:'Koyu',bg:'#0f1218',bg2:'',grid:'#1b2029',text:'#8b95a5',cross:'#6a7385',up:'#089981',down:'#f23645'},
  acik:{n:'Açık',bg:'#ffffff',bg2:'',grid:'#f0f3fa',text:'#5d6573',cross:'#9598a1',up:'#089981',down:'#f23645'},
@@ -1619,7 +1632,7 @@ function candF(x,p){const n=x.c.length,mk=[],o=x.o,c=x.c,h=x.h,l=x.l,atr=rma(trf
 const XD={},xdWarn={};
 const XPER={'1m':'5m','3m':'5m','5m':'5m','15m':'15m','30m':'30m','1h':'1h','2h':'2h','4h':'4h','6h':'6h','8h':'6h','12h':'12h','1d':'1d','3d':'1d','1w':'1d','1M':'1d'};
 const FAPI='https://fapi.binance.com';
-function xdGet(kind){const{m,s}=mk(S.key);if(m!=='F'){if(!xdWarn[S.key+kind]){xdWarn[S.key+kind]=1;setTimeout(()=>toast('Yalnızca vadeli semboller','Açık pozisyon, fonlama ve Long/Short verileri yalnızca Binance vadeli (.P) sembollerde vardır.','',5000),0)}return null}
+function xdGet(kind){if(GEO){if(!xdWarn['geo']){xdWarn['geo']=1;setTimeout(()=>{const g=geoMsg();toast(g[0],g[1],'',9000)},0)}return null}const{m,s}=mk(S.key);if(m!=='F'){if(!xdWarn[S.key+kind]){xdWarn[S.key+kind]=1;setTimeout(()=>toast('Yalnızca vadeli semboller','Açık pozisyon, fonlama ve Long/Short verileri yalnızca Binance vadeli (.P) sembollerde vardır.','',5000),0)}return null}
  const per=XPER[S.tf]||'1h',key=kind+'|'+s+'|'+(kind==='fund'?'':per),c=XD[key],now=Date.now();
  if(c&&(c.busy||now-c.at<60000))return c.d||null;XD[key]={d:c?.d||null,at:now,busy:true};
  const url={oi:`${FAPI}/futures/data/openInterestHist?symbol=${s}&period=${per}&limit=500`,fund:`${FAPI}/fapi/v1/fundingRate?symbol=${s}&limit=1000`,lsr:`${FAPI}/futures/data/globalLongShortAccountRatio?symbol=${s}&period=${per}&limit=500`,
@@ -1945,7 +1958,7 @@ function openLiq(){let ws;try{ws=new WebSocket(WSB.F+'!forceOrder@arr')}catch(e)
   if('F:'+o.s===S.key){if(Object.values(R).some(x=>x.def.id==='liqmap'&&!x.inst.hide))dirty()}});liqSoon()};
  ws.onclose=()=>setTimeout(openLiq,5000)}
 let liqT=null;const liqSoon=()=>{if(liqT||S.side!=='liq')return;liqT=setTimeout(()=>{liqT=null;renderLiq()},400)};
-function renderLiq(){if(S.side!=='liq')return;const T=S.liqTot,tot=T.L+T.S,lp=tot?T.L/tot*100:50,mins=Math.max(1,Math.round((Date.now()-T.since)/60000));
+function renderLiq(){if(S.side!=='liq')return;if(GEO){const g=geoMsg();$('#liqSum').innerHTML=`<div class="lqn" style="padding:10px;line-height:1.5"><b>${esc(g[0])}</b><br>${esc(g[1])}</div>`;$('#liq').innerHTML='';return}const T=S.liqTot,tot=T.L+T.S,lp=tot?T.L/tot*100:50,mins=Math.max(1,Math.round((Date.now()-T.since)/60000));
  $('#liqSum').innerHTML=`<div class="lqs"><div><small>Long likidasyon</small><b class="dn">$${fmtBig(T.L)}</b></div><div style="text-align:right"><small>Short likidasyon</small><b class="up">$${fmtBig(T.S)}</b></div></div>
   <div class="lqb"><i style="width:${lp}%"></i></div><div class="lqn">Son ${mins} dk · ${T.n} işlem · Binance vadeli</div>`;
  const f=S.liqF,sym=mk(S.key).s,a=S.liqs.filter(r=>f==='sym'?r.s===sym:f==='big'?r.usd>=50000:true).slice(0,150);
@@ -2244,7 +2257,7 @@ function subK(k,tf,cb){const m=mk(k).m,ad=AD[m]||AD.F,id=idOf(k),bt=baseTf(ad,tf
  return ad.ws(id,bt,c=>{const b=bucketOf(c.time,tf);if(cb0!==null&&b!==cb0){if(b<cb0)return;parts=new Map()}cb0=b;parts.set(c.time,c);const arr=[...parts.values()].filter(x=>bucketOf(x.time,tf)===b).sort((x,y)=>x.time-y.time);const a=aggC(arr,tf)[0];if(a)cb(a)})}
 
 function setStatus(ok,t){const s=$('#status');s.classList.toggle('live',!!ok);s.innerHTML='<i></i>'+esc(t)}
-async function getJSON(u){const r=await fetch(u);if(!r.ok)throw new Error(r.status);return r.json()}
+async function getJSON(u){const g=GEO&&geoUrl(u);if(g)u=g;try{const r=await fetch(u);if(!r.ok){const er=new Error(r.status);er.st=r.status;throw er}return await r.json()}catch(e){const a=!GEO&&(e instanceof TypeError||e.st===451||e.st===403)&&/^https:\/\/f?api\.binance\.com\//.test(u)&&geoUrl(u);if(a){const r=await fetch(a);if(r.ok){const j=await r.json();geoOn();return j}}throw e}}
 async function loadSymbols(){
  const [fi,ft,st]=await Promise.allSettled([getJSON(REST.F+'/exchangeInfo'),getJSON(REST.F+'/ticker/24hr'),getJSON(REST.S+'/ticker/24hr')]);
  const syms=[];
