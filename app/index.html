@@ -2574,7 +2574,7 @@ function renderDraws(){
  if(S.pending)h+=gOf(S.pending,false,true);
  if(S.zoom)h+=`<rect x="${Math.min(S.zoom.x0,S.zoom.x1)}" y="0" width="${Math.abs(S.zoom.x1-S.zoom.x0)}" height="${S.H}" fill="#2962ff" fill-opacity=".15" stroke="#2962ff" stroke-dasharray="4 4"/>`;
  if(S.tool==='replay'&&S.rx!=null)h+=`<rect x="${S.rx}" y="0" width="${Math.max(0,S.W-S.rx)}" height="${S.H}" fill="#2962ff" fill-opacity=".12"/><line x1="${S.rx}" x2="${S.rx}" y1="0" y2="${S.H}" stroke="#2962ff" stroke-width="2"/>`;
- h+=dmSvg()+hlSvg()+'</g>';svg.innerHTML=h;try{heatDraw()}catch(e){console.error(e)}posDtb();posOverlays();
+ h+=dmSvg()+hlSvg()+'</g>'+(S.hidden?'':(()=>{try{return alarmTagsSvg()}catch(e){return''}})());svg.innerHTML=h;try{heatDraw()}catch(e){console.error(e)}posDtb();posOverlays();
 }
 let sig='';
 function loop(){try{const ts=main.timeScale(),a=ts.logicalToCoordinate(0),b=ts.logicalToCoordinate(50),y1=mainS?mainS.priceToCoordinate(S.refP):0,y2=mainS?mainS.priceToCoordinate(S.refP*1.05):0;
@@ -2955,11 +2955,17 @@ function editText(d,isNew){dialog('Metin',`<div class="fld" style="grid-template
 // ---------------- alarmlar ----------------
 let alarmLines=[];
 function refreshAlarmLines(){if(!mainS)return;alarmLines.forEach(l=>{try{mainS.removePriceLine(l)}catch(e){}});
- alarmRefs=S.alarms.filter(a=>a.k===S.key&&a.on);alarmLines=alarmRefs.map(a=>mainS.createPriceLine({price:a.p,color:'#ff9800',lineStyle:2,lineWidth:1,axisLabelVisible:true,title:'Alarm'}))}
+ alarmRefs=S.alarms.filter(a=>a.k===S.key&&a.on);alarmLines=alarmRefs.map(()=>null);dirty()}
+// TradingView gibi alarm çizgisi: grafik boyunca koyu kesikli çizgi, sağ uçta küçük ▶ işareti; eksende etiket ve yazı yok
+let alTagPos=[];
+function alarmTagsSvg(){alTagPos=[];if(!mainS||!alarmRefs.length)return'';const x1=S.W-12;if(x1<20)return'';let h='';
+ alarmRefs.forEach(a=>{const y=yOfP(a.p);if(y==null||y<0||y>S.H)return;const hot=alDrag&&alDrag.a===a,w=hot?2:1.5;
+  h+=`<line x1="0" x2="${x1}" y1="${y}" y2="${y}" style="stroke:var(--ink)" stroke-width="${w}" stroke-dasharray="6 5" opacity="${hot?1:.85}"/><path d="M${x1+1} ${y-5}L${x1+8} ${y}L${x1+1} ${y+5}Z" style="fill:var(--ink)"/>`});
+ return h}
 let alarmRefs=[],alDrag=null;
-function alarmAt(e){if(isDraw(S.tool)||S.tool==='eraser'||!alarmRefs.length)return -1;const r=mainEl.getBoundingClientRect(),y=e.clientY-r.top,x=e.clientX-r.left;if(x<0||y<0||y>S.H)return -1;if(e.target.closest&&e.target.closest('#dtb,#rbar,.lg,#favbar,.qt,#pplus,.dmx,.dmp'))return -1;let best=-1,bd=6;alarmRefs.forEach((a,i)=>{const ay=yOfP(a.p);if(ay==null)return;const d=Math.abs(ay-y);if(d<bd){bd=d;best=i}});return best}
-mainEl.addEventListener('pointerdown',e=>{if(e.button!==0)return;const i=alarmAt(e);if(i<0)return;e.preventDefault();e.stopPropagation();const a=alarmRefs[i];alDrag={a,line:alarmLines[i],p0:a.p,moved:false,id:e.pointerId};try{mainEl.setPointerCapture(e.pointerId)}catch(_){}charts().forEach(c=>c.applyOptions({handleScroll:false,handleScale:false}))},true);
-mainEl.addEventListener('pointermove',e=>{if(alDrag){e.stopPropagation();const r=mainEl.getBoundingClientRect(),p=pOfY(Math.max(0,Math.min(S.H,e.clientY-r.top)));if(p==null)return;const dp=precOf(S.key),v=+p.toFixed(dp);alDrag.a.p=v;alDrag.moved=true;try{alDrag.line.applyOptions({price:v,title:'Alarm · '+fmt(v,dp)})}catch(_){}return}if(e.buttons)return;const on=alarmAt(e)>=0;if(on!==!!mainEl.dataset.alh){if(on){mainEl.dataset.alh=1;mainEl.style.cursor='ns-resize'}else{delete mainEl.dataset.alh;mainEl.style.cursor=''}}},true);
+function alarmAt(e){if(isDraw(S.tool)||S.tool==='eraser'||!alarmRefs.length)return -1;const r=mainEl.getBoundingClientRect(),y=e.clientY-r.top,x=e.clientX-r.left;if(x<0||y<0||y>S.H)return -1;if(e.target.closest&&e.target.closest('#dtb,#rbar,.lg,#favbar,.qt,#pplus,.dmx,.dmp'))return -1;if(x>S.W){const t=alTagPos.find(q=>y>=q.y0&&y<=q.y1);if(t)return t.i}let best=-1,bd=6;alarmRefs.forEach((a,i)=>{const ay=yOfP(a.p);if(ay==null)return;const d=Math.abs(ay-y);if(d<bd){bd=d;best=i}});return best}
+mainEl.addEventListener('pointerdown',e=>{if(e.button!==0)return;const i=alarmAt(e);if(i<0)return;e.preventDefault();e.stopPropagation();const a=alarmRefs[i],gy=e.clientY-mainEl.getBoundingClientRect().top,ly=yOfP(a.p);alDrag={a,line:alarmLines[i],p0:a.p,moved:false,id:e.pointerId,off:ly==null?0:gy-ly};try{mainEl.setPointerCapture(e.pointerId)}catch(_){}charts().forEach(c=>c.applyOptions({handleScroll:false,handleScale:false}))},true);
+mainEl.addEventListener('pointermove',e=>{if(alDrag){e.stopPropagation();const r=mainEl.getBoundingClientRect(),p=pOfY(Math.max(0,Math.min(S.H,e.clientY-r.top-(alDrag.off||0))));if(p==null)return;const dp=precOf(S.key),v=+p.toFixed(dp);alDrag.a.p=v;alDrag.moved=true;try{alDrag.line.applyOptions({price:v})}catch(_){}dirty();return}if(e.buttons)return;const on=alarmAt(e)>=0;if(on!==!!mainEl.dataset.alh){if(on){mainEl.dataset.alh=1;mainEl.style.cursor='ns-resize'}else{delete mainEl.dataset.alh;mainEl.style.cursor=''}}},true);
 const alUp=e=>{if(!alDrag)return;const d=alDrag;alDrag=null;charts().forEach(c=>c.applyOptions({handleScroll:true,handleScale:true}));if(d.moved&&d.a.p!==d.p0){delete d.a.did;delete d.a.pi;const last=S.full.at(-1)?.close;if(last!=null&&d.a.c!=='cross')d.a.c=d.a.p>=last?'up':'down';ls.set('alarms',S.alarms);renderAlarms();refreshAlarmLines();toast('Alarm taşındı',lbl(S.key)+' · '+fmt(d.a.p,precOf(S.key))+' · '+CONDS[d.a.c],'',2500)}else{refreshAlarmLines()}};
 mainEl.addEventListener('pointerup',alUp,true);mainEl.addEventListener('pointercancel',alUp,true);
 mainEl.addEventListener('dblclick',e=>{const i=alarmAt(e);if(i<0)return;e.stopPropagation();alarmDlg(null,alarmRefs[i])},true);
