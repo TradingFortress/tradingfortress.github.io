@@ -2207,13 +2207,14 @@ const CL=(()=>{
  async function init(){if(IN_APP||!meta())return;try{await load();fb.au.onAuthStateChanged(fb.auth,onUser)}catch(e){console.warn('Hesap yüklenemedi',e)}}
  let watching=false;
  async function login(){if(IN_APP)return;try{await load();if(!watching){watching=true;fb.au.onAuthStateChanged(fb.auth,u=>{if(u||user)onUser(u)})}const p=new fb.au.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});
-   try{await fb.au.signInWithPopup(fb.auth,p)}catch(e){if(/popup-blocked|operation-not-supported/.test(e.code||''))return fb.au.signInWithRedirect(fb.auth,p);if(!/popup-closed|cancelled-popup/.test(e.code||''))toast('Giriş yapılamadı',String(e.code||e.message||e),'',5000)}}
+   try{await fb.au.signInWithPopup(fb.auth,p)}catch(e){if(/popup-blocked|operation-not-supported/.test(e.code||''))return fb.au.signInWithRedirect(fb.auth,p);if(/unauthorized-domain/.test(e.code||'')){dialog('Giriş bu sekmede takıldı','<p style="margin:0;line-height:1.5">Bu sekme eski bir giriş denemesini hafızasında tutuyor. Siteyi yeni bir sekmede açıp orada <b>Google ile giriş yap</b> düğmesine basman yeterli.</p>',[{t:'Kapat',cls:'g'},{t:'Yeni sekmede aç',f:()=>{window.open(location.origin+'/app/?giris=1','_blank')}}],'md');return}if(!/popup-closed|cancelled-popup/.test(e.code||''))toast('Giriş yapılamadı',String(e.code||e.message||e),'',5000)}}
   catch(e){toast('Giriş yapılamadı','Bağlantını kontrol edip tekrar dene.','',4000)}}
  async function logout(){try{await push();await load();await fb.au.signOut(fb.auth)}catch(_){}user=null;setMeta(null);if(tick){clearInterval(tick);tick=null}toast('Çıkış yapıldı','Veriler bu cihazda kalmaya devam ediyor.','',3000);renderPrfBtn()}
  function html(){if(IN_APP)return '<p class="prnote">Profiliniz bu cihazda saklanır.</p>';const m=meta();
   return m?`<div class="prbk"><b>Hesap</b><span>Google hesabınla giriş yaptın. Profilin, ayarların, göstergelerin, çizimlerin ve alarmların hesabına kaydediliyor; başka bir cihazda aynı hesapla girince hepsi gelir.</span><div class="pracc">${m.photo?`<img src="${esc(m.photo)}" width="22" height="22" alt="" referrerpolicy="no-referrer" style="border-radius:50%;vertical-align:middle;margin-right:6px">`:''}<em style="font-style:normal;opacity:.85">${esc(m.email)}</em></div><div><button type="button" class="btn g sm" data-pr="gout">Çıkış yap</button></div></div>`
    :`<div class="prbk"><b>Hesap</b><span>Google ile giriş yap; profilin, ayarların, göstergelerin, çizimlerin ve alarmların hesabına kaydedilsin, tüm cihazlarında aynı gelsin.</span><div><button type="button" class="btn sm" data-pr="gin">Google ile giriş yap</button></div></div>`}
  return{init,login,logout,html,on:()=>!!meta()}})();
+setTimeout(()=>{try{if(URLQ.get('giris')==='1'){history.replaceState(null,'',location.pathname);profileDlg()}}catch(_){}},2500);
 function profileDlg(){const p=PRF(),st=['Scalper','Günlük (day trader)','Swing','Uzun vadeli yatırımcı','Algoritmik'],mk=['Kripto','Hisse','Forex','Emtia','Endeks'];
  const nI=S.inds.length,nD=S.draws?.length||0,nA=S.alarms.filter(a=>a.on).length,my=myList().length;
  dialog('Profilim',`<div class="prf">
