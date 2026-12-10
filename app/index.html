@@ -2651,6 +2651,8 @@ favbar.addEventListener('pointerdown',e=>{if(!e.target.closest('.grip'))return;e
  const up=()=>{favbar.removeEventListener('pointermove',mv);favbar.removeEventListener('pointerup',up);ls.set('favPos',S.favPos)};favbar.addEventListener('pointermove',mv);favbar.addEventListener('pointerup',up)});
 new ResizeObserver(()=>placeFav()).observe(mainEl);
 function defSt(t){return{c:DCOL[t]||'#2962ff',w:t==='brush'?3:2,s:0,...(S.dstyle[t]||{})}}
+// TradingView gibi: bir çizimin stilini değiştirince aynı türden yeni çizimler son ayarlanan stille gelir
+function rememberSt(d){if(!d||!d.st)return;S.dstyle[d.type]=clone(d.st);ls.set('dstyle',S.dstyle)}
 const DEFO={channel:.1,fib:.07,circle:.12,rect:.15,measure:.15};
 const FILLT=['rect','circle','channel','fib','fibext','measure'],EXTT={trend:['xl','xr'],rect:['xr'],fib:['xr'],channel:['xr']};
 // ---------------- v5: genişletilmiş çizim araçları ----------------
@@ -2882,7 +2884,7 @@ function drawSettings(d){const st={...defSt(d.type),...(d.st||{})},isT=TXT.inclu
   const t=$('#dsT').value.trim();if(isT){if(t)d.text=t}else d.label=t;d.pts.forEach((q,i)=>{const v=parseFloat($('#dk_'+i)?.value);if(isFinite(v))q.p=v});dirty()};
  const restore=()=>{Object.assign(d,clone(bak));dirty()};
  dialog((TOOLS[d.type]||'Çizim')+' ayarları',body,[{t:'Varsayılan yap',cls:'g',left:1,keep:1,f:()=>{apply();const o={...d.st};S.dstyle[d.type]=o;ls.set('dstyle',S.dstyle);toast('Varsayılan kaydedildi','Yeni '+(TOOLS[d.type]||'çizim')+' çizimleri bu stille gelecek.','',3000);return false}},
-  {t:'İptal',cls:'g',f:restore},{t:'Tamam',f:()=>{const now=clone(d);Object.assign(d,clone(bak));snap();Object.assign(d,now);saveDraws();dirty()}}],'md',restore);
+  {t:'İptal',cls:'g',f:restore},{t:'Tamam',f:()=>{const now=clone(d);Object.assign(d,clone(bak));snap();Object.assign(d,now);if(JSON.stringify(now.st)!==JSON.stringify(bak.st))rememberSt(d);saveDraws();dirty()}}],'md',restore);
  $('#rmC')?.addEventListener('input',()=>$('#rmC').dataset.t=1);$('#dlgB').addEventListener('input',apply);$('#dlgB').addEventListener('change',apply);
  $('#dlgB').addEventListener('click',e=>{const q=e.target.closest('[data-pspr]');if(!q)return;const[a,b2,o]=q.dataset.pspr.split(',');$('#psPC').value=a;$('#psLC').value=b2;$('#psPO').value=o;['#psPC','#psLC'].forEach(k=>$(k).dispatchEvent(new Event('input',{bubbles:true})));apply()})}
 const POST=['long','short'];
@@ -2984,17 +2986,17 @@ function posDtb(){const d=S.draws.find(x=>x.id===S.sel);if(!d||S.hidden||d.hide)
   <button data-da="cfg" title="Ayarlar (çift tık)">${ic('gear')}</button><button data-da="lock" class="${d.lock?'on':''}" title="${d.lock?'Kilidi aç':'Kilitle'}">${ic(d.lock?'lock':'unlock')}</button><button data-da="copy" title="Kopyala">${ic('copy')}</button><button data-da="del" title="Sil (Delete)">${ic('trash')}</button>`}
  dtb.classList.add('show')}
 dtb.addEventListener('click',e=>{const b=e.target.closest('button');const d=S.draws.find(x=>x.id===S.sel);if(!b||!d)return;snap();d.st=d.st||defSt(d.type);
- if(b.dataset.dc)d.st.c=b.dataset.dc;if(b.dataset.dw)d.st.w=+b.dataset.dw;if(b.dataset.ds)d.st.s=+b.dataset.ds;
- const a=b.dataset.da;if(a==='del'){S.draws=S.draws.filter(x=>x!==d);S.sel=null}if(a==='lock')d.lock=!d.lock;if(a==='mid')d.st.ml=((d.st.ml??1)+1)%4;
+ if(b.dataset.dc)d.st.c=b.dataset.dc;if(b.dataset.dw)d.st.w=+b.dataset.dw;if(b.dataset.ds)d.st.s=+b.dataset.ds;if(b.dataset.dc||b.dataset.dw||b.dataset.ds)rememberSt(d);
+ const a=b.dataset.da;if(a==='del'){S.draws=S.draws.filter(x=>x!==d);S.sel=null}if(a==='lock')d.lock=!d.lock;if(a==='mid'){d.st.ml=((d.st.ml??1)+1)%4;rememberSt(d)}
  if(a==='copy'){const n=clone(d);n.id=uid();n.lock=false;n.pts=n.pts.map(q=>({t:l2t(t2l(q.t)+5),p:q.p}));S.draws.push(n);S.sel=n.id}
  if(a==='pal'||a==='fpal'){S.hist.u.pop();const inp=dtbIn(a==='pal'?'c':'f',a==='pal'?(d.st.c||'#2962ff'):(d.st.f||d.st.c||'#2962ff'));openPal(inp,b);return}
  if(a==='cfg'){S.hist.u.pop();drawSettings(d);return}if(a==='edit'){S.hist.u.pop();d.type==='emoji'?emojiPick(d):editText(d);return}if(a==='alarm'){S.hist.u.pop();const last=S.full.at(-1)?.close;let pi=0;if(d.pts.length>1&&last!=null)pi=Math.abs(d.pts[0].p-last)<=Math.abs(d.pts[1].p-last)?0:1;alarmDlg(d.pts[pi].p,null,{did:d.id,pi});return}
  saveDraws();dirty()});
 const dtbIns={};function dtbIn(k,v){let i=dtbIns[k];if(!i){i=document.createElement('input');i.type='color';i.className='cin';i.style.cssText='position:fixed;left:-40px;top:0;width:1px;height:1px;opacity:0;pointer-events:none';document.body.appendChild(i);dtbIns[k]=i;
-  let t=null;i.addEventListener('input',()=>{const d=S.draws.find(x=>x.id===S.sel);if(!d)return;if(!t){snap();t=setTimeout(()=>t=null,800)}d.st=d.st||defSt(d.type);d.st[k]=i.value;if(k==='c'&&!FILLT.includes(d.type))d.st.f=undefined;saveDraws();dirty()});
+  let t=null;i.addEventListener('input',()=>{const d=S.draws.find(x=>x.id===S.sel);if(!d)return;if(!t){snap();t=setTimeout(()=>t=null,800)}d.st=d.st||defSt(d.type);d.st[k]=i.value;if(k==='c'&&!FILLT.includes(d.type))d.st.f=undefined;rememberSt(d);saveDraws();dirty()});
   i.addEventListener('change',()=>{const c=i.value.toLowerCase();if(COLORS.includes(c))return;const r=(ls.get('recCol',[])||[]).filter(x=>x!==c);r.unshift(c);ls.set('recCol',r.slice(0,4))})}i.value=/^#[0-9a-f]{6}$/i.test(v)?v:'#2962ff';return i}
 dtb.addEventListener('input',e=>{const r=e.target.closest('[data-dop]');if(!r)return;const d=S.draws.find(x=>x.id===S.sel);if(!d)return;d.st=d.st||defSt(d.type);d.st.o=+r.value/100;r.nextElementSibling.textContent='%'+r.value;dirty()});
-dtb.addEventListener('change',e=>{if(e.target.closest('[data-dop]')){snap();saveDraws()}});
+dtb.addEventListener('change',e=>{if(e.target.closest('[data-dop]')){snap();const d=S.draws.find(x=>x.id===S.sel);rememberSt(d);saveDraws()}});
 function editText(d,isNew){dialog('Metin',`<div class="fld" style="grid-template-columns:1fr"><textarea id="txIn" rows="3">${esc(d.text||'')}</textarea></div>`,[{t:'Vazgeç',cls:'g',f:()=>{if(isNew&&!d.text){S.draws=S.draws.filter(x=>x!==d);saveDraws();dirty()}}},{t:'Tamam',f:()=>{const v=$('#txIn').value.trim();if(!v){if(isNew){S.draws=S.draws.filter(x=>x!==d)}}else d.text=v;saveDraws();dirty()}}])}
 
 // ---------------- alarmlar ----------------
