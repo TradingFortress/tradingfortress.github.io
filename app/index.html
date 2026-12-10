@@ -754,6 +754,14 @@ svg.i.dx .d{fill:currentColor;fill-opacity:.14;stroke:none;transition:fill-opaci
  #mtabs button{font-size:13px}
  .plg{font-size:11px}
 }
+
+.fibrows{display:grid;margin-top:6px!important;grid-template-columns:1fr 1fr;gap:4px 10px;margin:4px 0 8px}
+.fibr{display:flex;align-items:center;gap:6px}
+.fibr .frV{width:70px;padding:4px 6px}
+.fibr .frC{width:30px;height:24px;padding:0;border:0;background:none}
+.fibr .frX{color:var(--mu);width:22px;height:22px;border-radius:5px}.fibr .frX:hover{background:var(--hv);color:var(--dn)}
+.fibb{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.fibb .btn{padding:5px 9px;font-size:12px}
+@media(max-width:700px){.fibrows{grid-template-columns:1fr}}
 </style>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6229485298648758" crossorigin="anonymous"></script>
 </head>
@@ -2675,6 +2683,8 @@ const GROUPS=[['cross','dot','arrowc'],['trend','ray','ext','hline','hray','vlin
 const NEED={trend:2,ray:2,ext:2,hline:1,hray:1,vline:1,channel:3,fib:2,fibext:3,rect:2,circle:2,arrow:2,text:1,up:1,down:1,long:1,short:1,measure:2};
 const DCOL={fib:'#787b86',fibext:'#787b86',rect:'#9c27b0',circle:'#ff9800',brush:'#f23645',up:'#089981',down:'#f23645',text:'#2962ff'};
 const FIBL=[[0,'#787b86'],[.236,'#f23645'],[.382,'#ff9800'],[.5,'#4caf50'],[.618,'#089981'],[.786,'#00bcd4'],[1,'#787b86'],[1.618,'#2962ff'],[2.618,'#f23645']];
+const fibLv=st=>(Array.isArray(st.fl)?st.fl:FIBL.map(([f,c])=>[f,c,1])).filter(q=>q[2]&&isFinite(q[0])).map(q=>[+q[0],q[1]]).sort((a,b)=>a[0]-b[0]);
+const fibTxt=(st,f,pr)=>[st.fr0!==false?f+'':'',st.fp!==false?(st.fr0!==false?'(':'')+fmt(pr)+(st.fr0!==false?')':''):''].filter(Boolean).join(' ');
 const FIBE=[[0,'#787b86'],[.382,'#ff9800'],[.618,'#089981'],[1,'#787b86'],[1.618,'#2962ff'],[2.618,'#f23645']];
 const COLORS=['#2962ff','#f23645','#089981','#ff9800','#9c27b0','#00bcd4','#ffeb3b','#e91e63','#787b86','#ffffff'];
 const svg=$('#draw'),mainEl=$('#main');
@@ -2729,9 +2739,9 @@ function gOf(d,sel,pv){
   case'vline':b=L(p0.x,-10,p0.x,H+10)+priceBox(p0.x+40,H-12,fmtTime(d.pts[0].t).replace(/^\S+ /,''),col)+lab(p0.x+6,22,'start',0);hd=[[p0.x,H/2,0]];break;
   case'channel':{if(!p2){b=L(p0.x,p0.y,p1.x,p1.y);break}const dp=d.pts[2].p-d.pts[0].p;let a0=p0,a1=p1;if(st.xr)a1=extend(p0,p1);const q0={x:a0.x,y:yOfP(d.pts[0].p+dp)},sl=(p1.y-p0.y)/((p1.x-p0.x)||1e-9),q1={x:a1.x,y:q0.y+sl*(a1.x-a0.x)};
    b=`<polygon class="f" points="${a0.x},${a0.y} ${a1.x},${a1.y} ${q1.x},${q1.y} ${q0.x},${q0.y}" fill="${fc}" fill-opacity="${fo}"/>`+L(a0.x,a0.y,a1.x,a1.y)+L(q0.x,q0.y,q1.x,q1.y)+L((a0.x+q0.x)/2,(a0.y+q0.y)/2,(a1.x+q1.x)/2,(a1.y+q1.y)/2,col,1,'4 4')+lab((p0.x+p1.x)/2,Math.min(p0.y,q0.y));break}
-  case'fib':{if(!p1)break;const xL=Math.min(p0.x,p1.x),xR=st.xr?W+10:Math.max(p0.x,p1.x),a=d.pts[0].p,z=d.pts[1].p;let prevY=null;
-   FIBL.forEach(([f,c])=>{const pr=z+(a-z)*f,y=yOfP(pr);if(y==null)return;if(prevY!=null&&fo>0)b+=`<rect class="f" x="${xL}" y="${Math.min(y,prevY)}" width="${Math.max(1,xR-xL)}" height="${Math.abs(y-prevY)}" fill="${st.f||c}" fill-opacity="${fo}"/>`;prevY=y;
-    b+=L(xL,y,xR,y,c,1,'')+T(xL-6,y+4,`${f} (${fmt(pr)})`,c,'end')});b+=L(p0.x,p0.y,p1.x,p1.y,'#787b86',1,'4 4')+lab((xL+Math.min(xR,W))/2,Math.min(p0.y,p1.y));break}
+  case'fib':{if(!p1)break;const xL=st.xl?-10:Math.min(p0.x,p1.x),xR=st.xr?W+10:Math.max(p0.x,p1.x);let a=d.pts[0].p,z=d.pts[1].p;if(st.rv)[a,z]=[z,a];let prevY=null;const lw=st.lw||1,lda=['','6 4','2 3'][st.ls2||0],lr=st.lp==='r',lx=lr?Math.min(xR,W)-4:Math.max(xL,0)>xL?Math.max(xL,0)+4:xL-6,la=lr||Math.max(xL,0)>xL?'end':'end';
+   fibLv(st).forEach(([f,c])=>{const pr=z+(a-z)*f,y=yOfP(pr);if(y==null)return;if(prevY!=null&&fo>0)b+=`<rect class="f" x="${xL}" y="${Math.min(y,prevY)}" width="${Math.max(1,xR-xL)}" height="${Math.abs(y-prevY)}" fill="${st.f||c}" fill-opacity="${fo}"/>`;prevY=y;
+    const tx=fibTxt(st,f,pr);b+=L(xL,y,xR,y,c,lw,lda)+(tx?(lr?T(lx,y-4,tx,c,'end'):xL<0?T(4,y-4,tx,c,'start'):T(xL-6,y+4,tx,c,'end')):'')});if(st.ftl!==false)b+=L(p0.x,p0.y,p1.x,p1.y,'#787b86',1,'4 4')+lab((xL+Math.min(xR,W))/2,Math.min(p0.y,p1.y));break}
   case'fibext':{if(!p2){b=p1?L(p0.x,p0.y,p1.x,p1.y,'#787b86',1,'4 4'):'';break}b=`<polyline points="${p0.x},${p0.y} ${p1.x},${p1.y} ${p2.x},${p2.y}" fill="none" stroke="#787b86" stroke-dasharray="4 4"/>`;
    const xL=p2.x,xR=p2.x+Math.max(120,Math.abs(p1.x-p0.x)),mv=d.pts[1].p-d.pts[0].p;FIBE.forEach(([f,c])=>{const pr=d.pts[2].p+mv*f,y=yOfP(pr);if(y==null)return;b+=L(xL,y,xR,y,c,1,'')+T(xR+4,y+4,`${f} (${fmt(pr)})`,c)});b+=lab((xL+xR)/2,p2.y);break}
   case'rect':{if(!p1)break;const xa=Math.min(p0.x,p1.x),xb=st.xr?W+10:Math.max(p0.x,p1.x);b=Rc(xa,p0.y,xb,p1.y,fc,fo,col,w,da);{const ml=st.ml??1;if(ml){const my=(p0.y+p1.y)/2;b+=`<line x1="${xa}" y1="${my}" x2="${xb}" y2="${my}" stroke="${st.mc||col}" stroke-width="${st.mw||1}" stroke-dasharray="${['','6 4','','2 3'][ml]}" pointer-events="none"/>`}}if(d.label)b+=lab((xa+Math.min(xb,W))/2,(p0.y+p1.y)/2+fs/3,'middle',0);const mx=(p0.x+p1.x)/2,myy=(p0.y+p1.y)/2;hd.push([p0.x,p1.y,'c1'],[p1.x,p0.y,'c2'],[mx,p0.y,'ey0'],[mx,p1.y,'ey1'],[p0.x,myy,'ex0'],[p1.x,myy,'ex1']);
@@ -2907,7 +2917,7 @@ function gExt(d,P,K){const{L,T,Rc,lab,col,w,da,fc,fo,tc,fs,st,W,H}=K;const[p0,p1
   case'pitchfan':{if(!p1)return null;if(!p2){b=L(p0.x,p0.y,p1.x,p1.y);break}b=L(p1.x,p1.y,p2.x,p2.y,col,1,'4 4');
    [0,.25,.382,.5,.618,.75,1].forEach((f,i)=>{const q={x:p1.x+(p2.x-p1.x)*f,y:p1.y+(p2.y-p1.y)*f};b+=ray(p0,q,FPAL[i%FPAL.length],f===.5?w:1,'')+T(q.x+4,q.y-3,f+'',FPAL[i%FPAL.length])});break}
   case'fibch':{if(!p1)return null;if(!p2){b=L(p0.x,p0.y,p1.x,p1.y);break}const dp=A[2].p-A[0].p;let prev=null;
-   FIBL.forEach(([f,c])=>{const y0=yOfP(A[0].p+dp*f),y1=yOfP(A[1].p+dp*f);if(y0==null||y1==null)return;let a={x:p0.x,y:y0},z={x:p1.x,y:y1};if(st.xr)z=extend(a,z);
+   fibLv(st).forEach(([f,c])=>{const y0=yOfP(A[0].p+dp*f),y1=yOfP(A[1].p+dp*f);if(y0==null||y1==null)return;let a={x:p0.x,y:y0},z={x:p1.x,y:y1};if(st.xr)z=extend(a,z);
     if(prev&&fo>0)b+=poly([prev[0],prev[1],z,a],st.f||c,fo);prev=[a,z];b+=L(a.x,a.y,z.x,z.y,c,1,'')+T(a.x-6,a.y+4,f+'',c,'end')});hd=[[p0.x,p0.y,0],[p1.x,p1.y,1],[p0.x,yOfP(A[2].p),2]];break}
   case'fibtz':{if(!p1)return null;const s=p1.x-p0.x;b=L(p0.x,p0.y,p1.x,p1.y,col,1,'4 4');if(Math.abs(s)<2)break;
    [0,1,2,3,5,8,13,21,34,55,89,144,233].forEach((k,i)=>{const x=p0.x+s*k;if(x<-20||x>W+20)return;const c=FPAL[i%FPAL.length];b+=L(x,-10,x,H+10,c,1,'')+T(x+3,14,k+'',c)});break}
@@ -3021,6 +3031,19 @@ function drawSettings(d){const st={...defSt(d.type),...(d.st||{})},isT=TXT.inclu
   ${['brush','hl'].includes(d.type)?`<div class="fld"><label for="dsSm">Yumuşatma</label><select id="dsSm">${['Yok','Az','Orta','Çok','En fazla'].map((n,i)=>`<option value="${i}"${(st.sm??2)===i?' selected':''}>${n}</option>`).join('')}</select></div>`:''}
   ${FILLT.includes(d.type)?`<div class="fld"><label for="dsF">Dolgu rengi</label><input id="dsF" type="color" value="${esc(st.f||st.c)}"></div><div class="fld"><label for="dsO">Dolgu opaklığı</label><input id="dsO" type="range" min="0" max="100" value="${Math.round((st.o??DEFO[d.type]??.15)*100)}"></div>`:''}
   ${(EXTT[d.type]||[]).map(k=>`<label class="ck"><input type="checkbox" id="ds_${k}"${st[k]?' checked':''}>${k==='xl'?'Sola uzat':'Sağa uzat'}</label>`).join('')}
+  ${['fib','fibch'].includes(d.type)?`<div class="psh">Fibonacci seviyeleri</div>
+  <div id="fibRows" class="fibrows">${(Array.isArray(st.fl)?st.fl:FIBL.map(([f,c])=>[f,c,1])).map((q,i)=>`<div class="fibr" data-fr="${i}"><input type="checkbox" class="frOn"${q[2]?' checked':''}><input type="number" step="any" class="frV" value="${esc(q[0])}"><input type="color" class="frC" value="${esc(q[1])}"><button type="button" class="frX" data-fdel="${i}" title="Seviyeyi sil">✕</button></div>`).join('')}</div>
+  <div class="fibb"><button type="button" class="btn g" data-fadd>+ Seviye ekle</button><button type="button" class="btn g" data-fpre="tv">Standart</button><button type="button" class="btn g" data-fpre="ote">OTE (0.62-0.79)</button><button type="button" class="btn g" data-fpre="ext">Uzantılar</button><button type="button" class="btn g" data-fpre="all">Tümü açık</button></div>
+  <div class="psh">Görünüm</div>
+  <label class="ck"><input type="checkbox" id="fbR"${st.fr0!==false?' checked':''}>Oranları göster (0.618)</label>
+  <label class="ck"><input type="checkbox" id="fbP"${st.fp!==false?' checked':''}>Fiyatları göster</label>
+  <label class="ck"><input type="checkbox" id="fbV"${st.rv?' checked':''}>Ters çevir (0 ↔ 1)</label>
+  <label class="ck"><input type="checkbox" id="fbT"${st.ftl!==false?' checked':''}>Trend çizgisini göster</label>
+  ${d.type==='fib'?`<label class="ck"><input type="checkbox" id="fbXL"${st.xl?' checked':''}>Seviyeleri sola uzat</label>`:''}
+  <div class="fld"><label for="fbLP">Etiket konumu</label><select id="fbLP"><option value="l"${st.lp!=='r'?' selected':''}>Solda</option><option value="r"${st.lp==='r'?' selected':''}>Sağda</option></select></div>
+  <div class="fld"><label for="fbLW">Seviye kalınlığı</label><select id="fbLW">${[1,2,3,4].map(w=>`<option${(st.lw||1)===w?' selected':''}>${w}</option>`).join('')}</select></div>
+  <div class="fld"><label for="fbLS">Seviye stili</label><select id="fbLS">${['Düz','Kesikli','Noktalı'].map((n,i)=>`<option value="${i}"${(st.ls2||0)===i?' selected':''}>${n}</option>`).join('')}</select></div>
+  <label class="ck"><input type="checkbox" id="fbOne"${st.f?' checked':''}>Arka planı tek renk yap (dolgu rengi)</label>`:''}
   ${d.type==='rect'?`<div class="psh">Orta çizgi</div>
   <div class="fld"><label for="rmL">Orta çizgi</label><select id="rmL">${['Yok','Kesikli','Düz','Noktalı'].map((n,i)=>`<option value="${i}"${(st.ml??1)===i?' selected':''}>${n}</option>`).join('')}</select></div>
   <div class="fld"><label for="rmC">Orta çizgi rengi</label><input id="rmC" type="color" value="${esc(st.mc||st.c)}"></div>
@@ -3047,6 +3070,8 @@ function drawSettings(d){const st={...defSt(d.type),...(d.st||{})},isT=TXT.inclu
  </div>
  <div class="dsec" data-sec="k">${d.pts.map((q,i)=>`<div class="fld"><label for="dk_${i}">${i+1}. nokta fiyatı</label><input id="dk_${i}" type="number" step="any" value="${(+q.p).toFixed(S.prec)}"></div>`).join('')}<p style="color:var(--mu);font-size:12px">Zaman: ${d.pts.map(q=>esc(fmtTime(q.t))).join(' → ')}</p></div>`;
  const apply=()=>{d.st={...st,c:$('#dsC').value,w:+$('#dsW').value,s:+$('#dsS').value};if($('#dsSm'))d.st.sm=+$('#dsSm').value;if($('#dsF')){d.st.f=$('#dsF').value;d.st.o=+$('#dsO').value/100}
+  if($('#fibRows')){d.st.fl=[...document.querySelectorAll('#fibRows .fibr')].map(r=>[parseFloat(r.querySelector('.frV').value),r.querySelector('.frC').value,r.querySelector('.frOn').checked?1:0]).filter(q=>isFinite(q[0]));
+   Object.assign(d.st,{fr0:$('#fbR').checked,fp:$('#fbP').checked,rv:$('#fbV').checked,ftl:$('#fbT').checked,lp:$('#fbLP').value,lw:+$('#fbLW').value,ls2:+$('#fbLS').value});if($('#fbXL'))d.st.xl=$('#fbXL').checked;if(!$('#fbOne').checked)delete d.st.f}
   if($('#rmL')){d.st.ml=+$('#rmL').value;d.st.mw=+$('#rmW').value;if($('#rmC').dataset.t)d.st.mc=$('#rmC').value}
   if($('#psPC')){Object.assign(d.st,{pc:$('#psPC').value,lc:$('#psLC').value,po:+$('#psPO').value/100,bd:$('#psBD').checked,ec:$('#psEC').value,ew:+$('#psEW').value,lo:+$('#psLO').value/100,rc:$('#psRC').value,lt:$('#psLT').checked,ls:$('#psLS').checked,lr:$('#psLR').checked})}
   (EXTT[d.type]||[]).forEach(k=>d.st[k]=$('#ds_'+k).checked);d.st.tc=$('#dsTC').value;d.st.fs=+$('#dsFS').value;
@@ -3055,7 +3080,14 @@ function drawSettings(d){const st={...defSt(d.type),...(d.st||{})},isT=TXT.inclu
  dialog((TOOLS[d.type]||'Çizim')+' ayarları',body,[{t:'Varsayılan yap',cls:'g',left:1,keep:1,f:()=>{apply();const o={...d.st};S.dstyle[d.type]=o;ls.set('dstyle',S.dstyle);toast('Varsayılan kaydedildi','Yeni '+(TOOLS[d.type]||'çizim')+' çizimleri bu stille gelecek.','',3000);return false}},
   {t:'İptal',cls:'g',f:restore},{t:'Tamam',f:()=>{const now=clone(d);Object.assign(d,clone(bak));snap();Object.assign(d,now);if(JSON.stringify(now.st)!==JSON.stringify(bak.st))rememberSt(d);saveDraws();dirty()}}],'md',restore);
  $('#rmC')?.addEventListener('input',()=>$('#rmC').dataset.t=1);$('#dlgB').addEventListener('input',apply);$('#dlgB').addEventListener('change',apply);
- $('#dlgB').addEventListener('click',e=>{const q=e.target.closest('[data-pspr]');if(!q)return;const[a,b2,o]=q.dataset.pspr.split(',');$('#psPC').value=a;$('#psLC').value=b2;$('#psPO').value=o;['#psPC','#psLC'].forEach(k=>$(k).dispatchEvent(new Event('input',{bubbles:true})));apply()})}
+ $('#dlgB').addEventListener('click',e=>{const box=$('#fibRows');if(box){const row=(f,c,on)=>`<div class="fibr"><input type="checkbox" class="frOn"${on?' checked':''}><input type="number" step="any" class="frV" value="${f}"><input type="color" class="frC" value="${c}"><button type="button" class="frX" data-fdel title="Seviyeyi sil">✕</button></div>`;
+  if(e.target.closest('[data-fdel]')){e.target.closest('.fibr').remove();apply();return}
+  if(e.target.closest('[data-fadd]')){box.insertAdjacentHTML('beforeend',row(1.272,'#9c27b0',1));try{enhanceUI(box)}catch(_){}box.lastElementChild.querySelector('.frV').focus();apply();return}
+  const pr=e.target.closest('[data-fpre]');if(pr){const P={tv:[0,.236,.382,.5,.618,.786,1],ote:[0,.5,.618,.705,.79,1],ext:[0,.382,.5,.618,1,1.272,1.618,2,2.618],all:null}[pr.dataset.fpre];
+   const rows=[...box.querySelectorAll('.fibr')];if(!P){rows.forEach(r=>r.querySelector('.frOn').checked=true)}else{const have=rows.map(r=>parseFloat(r.querySelector('.frV').value));P.forEach(f=>{if(!have.some(h=>Math.abs(h-f)<1e-9)){const c=(FIBL.find(q=>q[0]===f)||[0,'#9c27b0'])[1];box.insertAdjacentHTML('beforeend',row(f,c,1))}});try{enhanceUI(box)}catch(_){}
+    [...box.querySelectorAll('.fibr')].forEach(r=>{const v=parseFloat(r.querySelector('.frV').value);r.querySelector('.frOn').checked=P.some(f=>Math.abs(f-v)<1e-9)})}
+   const all=[...box.querySelectorAll('.fibr')].sort((a,b)=>parseFloat(a.querySelector('.frV').value)-parseFloat(b.querySelector('.frV').value));all.forEach(r=>box.appendChild(r));apply();return}}
+  const q=e.target.closest('[data-pspr]');if(!q)return;const[a,b2,o]=q.dataset.pspr.split(',');$('#psPC').value=a;$('#psLC').value=b2;$('#psPO').value=o;['#psPC','#psLC'].forEach(k=>$(k).dispatchEvent(new Event('input',{bubbles:true})));apply()})}
 const POST=['long','short'];
 function finish(){const d=S.pending;S.pending=null;if(!d)return;
  if(d.type==='long'||d.type==='short'){const e=d.pts[0],k=d.type==='long'?1:-1,tEnd=l2t(t2l(e.t)+25);d.pts=[e,{t:tEnd,p:e.p*(1+k*.02)},{t:e.t,p:e.p*(1-k*.01)}]}
