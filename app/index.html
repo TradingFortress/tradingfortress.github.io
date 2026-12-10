@@ -2200,11 +2200,8 @@ const CL=(()=>{
   const local=snap(),hasLocal=Object.keys(local).some(k=>!TRIVIAL.test(k));
   if(!md){setMeta(mine());await push(true);startLoop();toast('Giriş yapıldı','Bu cihazdaki verilerin hesabına kaydedildi.','',3500);renderPrfBtn();return}
   if(hash(ser(local))===md.h){setMeta({...mine(),at:md.at,h:md.h,n:md.n});startLoop();toast('Giriş yapıldı','Verilerin hesabınla senkron.','',3000);renderPrfBtn();return}
-  if(!hasLocal){apply(md,await body(md));return}
-  dialog('Hesabında kayıtlı veriler var',`<p class="prnote" style="margin:0">Bu Google hesabında daha önce kaydedilmiş ayarlar, göstergeler ve çizimler var. Hangisini kullanmak istersin?</p>`,
-   [{t:'Bu cihazdakileri kullan',cls:'g',f:()=>{setMeta({...mine(),n:md.n});push(true);startLoop();toast('Tamam','Bu cihazdaki veriler hesabına kaydedildi.','',3000);renderPrfBtn()}},
-    {t:'Hesaptakileri yükle',f:()=>{body(md).then(s=>apply(md,s))}}],'sm',()=>{fb.au.signOut(fb.auth);setMeta(null)})}
- async function init(){let rd=false;try{rd=sessionStorage.getItem('tf_rd')==='1';sessionStorage.removeItem('tf_rd')}catch(_){}if(IN_APP||(!meta()&&!rd))return;try{await load();fb.au.onAuthStateChanged(fb.auth,onUser)}catch(e){console.warn('Hesap yüklenemedi',e)}}
+  apply(md,await body(md))}
+ async function init(){try{sessionStorage.removeItem('tf_rd')}catch(_){}if(IN_APP)return;if(!meta())await new Promise(r=>setTimeout(r,1500));try{await load();if(watching)return;watching=true;fb.au.onAuthStateChanged(fb.auth,onUser)}catch(e){console.warn('Hesap yüklenemedi',e)}}
  let watching=false;
  async function login(){if(IN_APP)return;try{await load();if(!watching){watching=true;fb.au.onAuthStateChanged(fb.auth,u=>{if(u||user)onUser(u)})}const p=new fb.au.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});
    try{await fb.au.signInWithPopup(fb.auth,p)}catch(e){if(/popup-blocked|operation-not-supported/.test(e.code||'')){try{sessionStorage.setItem('tf_rd','1')}catch(_){}return fb.au.signInWithRedirect(fb.auth,p)}if(/unauthorized-domain/.test(e.code||'')){dialog('Giriş bu sekmede takıldı','<p style="margin:0;line-height:1.5">Bu sekme eski bir giriş denemesini hafızasında tutuyor. Siteyi yeni bir sekmede açıp orada <b>Google ile giriş yap</b> düğmesine basman yeterli.</p>',[{t:'Kapat',cls:'g'},{t:'Yeni sekmede aç',f:()=>{window.open(location.origin+'/app/?giris=1','_blank')}}],'md');return}if(!/popup-closed|cancelled-popup/.test(e.code||''))toast('Giriş yapılamadı',String(e.code||e.message||e),'',5000)}}
