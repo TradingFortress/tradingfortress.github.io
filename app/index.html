@@ -2486,7 +2486,7 @@ async function loadMore(){
  S.loadingMore=true;const key=S.key,tf=S.tf,{m,s}=mk(key),first=S.full[0].time*1000;
  try{const j=(await fetchK(key,tf,1000,first/1000)).filter(c=>c.time<first/1000);
   if(key!==S.key||tf!==S.tf)return;
-  if(!j.length)S.noMore=true;else{const r=main.timeScale().getVisibleLogicalRange();S.full=j.concat(S.full);S.data=S.full;mainS.setData(mainData());computeAll(true);
+  if(!j.length)S.noMore=true;else{const r=main.timeScale().getVisibleLogicalRange();S.full=j.concat(S.full);if(S.replay){S.replay.i+=j.length;S.replay.i0+=j.length;S.data=S.full.slice(0,S.replay.i+1)}else S.data=S.full;mainS.setData(mainData());computeAll(true);
    if(r){const nr={from:r.from+j.length,to:r.to+j.length};charts().forEach(c=>c.timeScale().setVisibleLogicalRange(nr))}dirty()}
  }catch(e){}finally{S.loadingMore=false}
 }
@@ -3285,10 +3285,12 @@ function rPlay(){const r=S.replay;r.play=true;clearInterval(rTimer);rTimer=setIn
 function rPause(){if(!S.replay)return;S.replay.play=false;clearInterval(rTimer);renderRbar()}
 function exitReplay(silent){clearInterval(rTimer);try{if(S.replay)rpDemoOut()}catch(e){console.error(e)}S.replay=null;try{dmAfter()}catch(e){}S.data=S.full;rbar.classList.remove('show');$('#replayBtn').classList.remove('on');mainEl.classList.remove('rp');if(silent)return;mainS.setData(mainData());computeAll(true);legend();main.timeScale().scrollToRealTime();dirty()}
 function renderRbar(){const r=S.replay;if(!r){rbar.classList.remove('show');return}const c=S.full[r.i],n=S.full.length,pg=Math.round((r.i+1)/n*100);
- rbar.innerHTML=`<span class="rl">${ic('replay')}</span><button data-r="bk" title="Geri (1 mum) · Shift+←">${ic('back')}</button><button data-r="pp" class="play" title="${r.play?'Duraklat':'Oynat'} · Boşluk">${ic(r.play?'pause':'play')}</button><button data-r="st" title="İleri (1 mum) · Shift+→">${ic('next')}</button>
+ rbar.innerHTML=`<span class="rl">${ic('replay')}</span><button data-r="bk" title="Geri (1 mum) · basılı tut: hızlı geri · Shift+←">${ic('back')}</button><button data-r="pp" class="play" title="${r.play?'Duraklat':'Oynat'} · Boşluk">${ic(r.play?'pause':'play')}</button><button data-r="st" title="İleri (1 mum) · basılı tut: hızlı ileri · Shift+→">${ic('next')}</button>
  <button data-r="sp" class="spd" title="Oynatma hızı">${String(r.speed).replace('.',',')}x</button><span class="rt">${esc(fmtTime(c.time))}<br><small style="color:#9fb0d6;font-weight:500">${n-1-r.i} mum ileride</small></span><button data-r="jump" title="Yeni başlangıç noktası seç">${ic('cross')}</button><button data-r="x" title="Tekrar oynatmadan çık, canlı grafiğe dön">${ic('x')}</button><div id="rprog"><i style="width:${pg}%"></i></div>`;rbar.classList.add('show');
  $('#rband').textContent=`Tekrar oynatma modu · ${fmtTime(c.time)} · ${r.play?'oynatılıyor':'duraklatıldı'}`}
-rbar.addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(!b||!S.replay)return;const a=b.dataset.r,r=S.replay;
+let rHold=null,rHeld=false;rbar.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-r=bk],[data-r=st]');if(!b||!S.replay)return;rHeld=false;const f=b.dataset.r==='bk'?rBack:()=>{rPause();rStep()};clearTimeout(rHold);
+ rHold=setTimeout(function go(){rHeld=true;f();rHold=setTimeout(go,60)},400)});['pointerup','pointerleave','pointercancel'].forEach(ev=>rbar.addEventListener(ev,()=>{clearTimeout(rHold)}));
+rbar.addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(!b||!S.replay)return;const a=b.dataset.r,r=S.replay;if(rHeld&&(a==='bk'||a==='st')){rHeld=false;return}
  if(a==='pp')r.play?rPause():rPlay();if(a==='st'){rPause();rStep()}if(a==='bk')rBack();if(a==='x')exitReplay();
  if(a==='sp'){const sp=[.5,1,2,3,5,10];r.speed=sp[(sp.indexOf(r.speed)+1)%sp.length];if(r.play)rPlay();else renderRbar()}
  if(a==='jump'){rPause();S.data=S.full;mainS.setData(mainData());computeAll(true);setTool('replay');$('#rhint').style.display='block'}});
