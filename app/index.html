@@ -64,6 +64,9 @@ svg.i.t28{width:26px;height:26px;stroke-width:1.15}
 #draw .f,#draw .tt{pointer-events:visiblePainted;cursor:move}
 #draw .t{pointer-events:none}
 #draw .hd{fill:var(--bg);stroke:var(--ac);stroke-width:2;pointer-events:all;cursor:grab}
+#draw .h,#draw .f,#draw .tt,#draw .hd{touch-action:none}
+#draw .hd.hit{fill:transparent;stroke:none}
+@media (pointer:coarse){#draw .h{stroke-width:30}}
 #draw .pv{pointer-events:none;opacity:.85}
 #draw.active .h,#draw.active .f,#draw.active .tt,#draw.active .hd{pointer-events:none}
 .lg{position:absolute;left:8px;top:6px;z-index:5;pointer-events:none;font-size:12px;max-width:calc(100% - 100px);max-height:calc(100% - 40px);overflow:hidden}
@@ -2514,6 +2517,7 @@ function fromScreen(x,y,useMag=S.magnet){let l=lOfX(x),p=pOfY(y);if(p==null)retu
 function extend(f,t){const dx=t.x-f.x,dy=t.y-f.y,W=S.W,H=S.H;if(Math.abs(dx)<1e-6)return{x:t.x,y:dy>0?H+50:-50};const tx=dx>0?W+50:-50,k=(tx-f.x)/dx;let y=f.y+dy*k;y=Math.max(-1e5,Math.min(1e5,y));return{x:tx,y}}
 const pill3d=(x,y,txt,col)=>{const w=txt.length*6.7+18,bx=x-w/2,c=esc(col);return`<g class="t"><rect x="${bx}" y="${y-8}" width="${w}" height="20" rx="7" fill="#000" fill-opacity=".38"/><rect x="${bx}" y="${y-10}" width="${w}" height="20" rx="7" fill="${c}" style="filter:brightness(.62)"/><rect x="${bx}" y="${y-12}" width="${w}" height="19" rx="7" fill="${c}"/><rect x="${bx+2}" y="${y-11}" width="${w-4}" height="8" rx="5" fill="#fff" fill-opacity=".26"/><rect x="${bx}" y="${y-12}" width="${w}" height="19" rx="7" fill="none" stroke="#fff" stroke-opacity=".22"/><text x="${x}" y="${y+1.5}" fill="#fff" font-size="11" font-weight="800" text-anchor="middle" style="paint-order:stroke;stroke:rgba(0,0,0,.28);stroke-width:1.4px">${esc(txt)}</text></g>`};
 const priceBox=(x,y,txt,col,anchor='end')=>{const w=txt.length*6.6+10;const bx=anchor==='end'?x-w:anchor==='mid'?x-w/2:x;return`<rect x="${bx}" y="${y-9}" width="${w}" height="18" rx="3" fill="${col}"/><text x="${bx+w/2}" y="${y+4}" fill="#fff" font-size="11" font-weight="600" text-anchor="middle" class="t">${esc(txt)}</text>`};
+const COARSE=matchMedia('(pointer:coarse)').matches;
 function gOf(d,sel,pv){
  if(!d.pts.length||d.hide)return'';
  let P=d.pts.map(scr);if(P.some(q=>q.x==null||q.y==null||!isFinite(q.x)||!isFinite(q.y)))return'';
@@ -2563,7 +2567,7 @@ function gOf(d,sel,pv){
    b+=`<rect x="${mx-bw/2}" y="${by-17}" width="${bw}" height="34" rx="4" fill="${c2}"/><text x="${mx}" y="${by-3}" fill="#fff" font-size="11" font-weight="600" text-anchor="middle" class="t">${esc(t1)}</text><text x="${mx}" y="${by+11}" fill="#fff" font-size="11" text-anchor="middle" class="t">${esc(t2)}</text>`;break}
   default:{const r=gExt(d,P,{L,T,Rc,lab,col,w,da,fc,fo,tc,fs,st,W,H});if(!r)return'';b=r.b;if(r.hd)hd=r.hd}
  }
- const hs=sel&&!pv&&!d.lock&&!S.locked?hd.map(([x,y,i])=>`<circle class="hd" data-h="${i}" cx="${x}" cy="${y}" r="5.5"/>`).join(''):'';
+ const hs=sel&&!pv&&!d.lock&&!S.locked?hd.map(([x,y,i])=>(COARSE?`<circle class="hd hit" data-h="${i}" cx="${x}" cy="${y}" r="22"/>`:'')+`<circle class="hd" data-h="${i}" cx="${x}" cy="${y}" r="${COARSE?8:5.5}"/>`).join(''):'';
  const selGlow=sel&&!pv?` style="filter:drop-shadow(0 0 2px ${col})"`:'';
  return`<g class="d${pv?' pv':''}" data-id="${esc(d.id)}"${selGlow}>${b}${hs}</g>`;
 }
@@ -2590,7 +2594,9 @@ function renderTools(){
  $('#tools').innerHTML=h}
 $('#tools').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.g!=null){const gi=+b.dataset.g,g=GROUPS[gi],cur=gi===0?S.cursor:(g.includes(grpCur[gi])?grpCur[gi]:gReal(g)[0]);
-  setTool(cur);if(g.length>1)openPop($(`#tools [data-g="${gi}"]`),g.map(t=>t[0]==='#'?{h:t.slice(1)}:({t:TOOLS[t],ic:t,k:KEYS[t],on:(gi===0?S.cursor:S.tool)===t,star:S.favT.includes(t),sf:gi===0?null:()=>toggleFavTool(t),f:()=>{grpCur[gi]=t;ls.set('grp',grpCur);setTool(t)}})));return}
+  const tchOnly=(COARSE||innerWidth<700)&&S.tool!==cur;
+  setTool(cur);if(tchOnly){if(gi!==0&&!ls.get('hintTouchDraw',false)){ls.set('hintTouchDraw',true);toast(TOOLS[cur]||'Çizim','Grafiğe parmağınla dokunup sürükleyerek çiz. Bu gruptaki diğer araçlar için simgeye tekrar dokun.','',5000)}return}
+  if(g.length>1)openPop($(`#tools [data-g="${gi}"]`),g.map(t=>t[0]==='#'?{h:t.slice(1)}:({t:TOOLS[t],ic:t,k:KEYS[t],on:(gi===0?S.cursor:S.tool)===t,star:S.favT.includes(t),sf:gi===0?null:()=>toggleFavTool(t),f:()=>{grpCur[gi]=t;ls.set('grp',grpCur);setTool(t)}})));return}
  const t=b.dataset.t;
  if(t==='alltools'){toolsDlg();return}
  if(t==='magnet'){const setM=v=>{S.magnet=v;ls.set('magnet',v);charts().forEach(c=>c.applyOptions({crosshair:{mode:v===2?1:0}}));renderTools()};
@@ -2864,8 +2870,15 @@ function finish(){const d=S.pending;S.pending=null;if(!d)return;
 function pos(e){const r=mainEl.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
 // Çizim aracı veya tekrar oynat seçiliyken grafiği sürükleyerek kaydırma (TradingView gibi):
 // basılı tutup sürüklersen grafik kayar; sürüklemeden tıklarsan nokta konur.
+// Dokunmatik ekranda çizim (TradingView mobil gibi): parmağı koy-sürükle-bırak ile çiz;
+// ya da dokun-dokun. Parmak kalkınca nokta yerleşir, çizim aracı açıkken grafik kaymaz.
 function onDown(e){
  if(e.button===2)return;const tool=S.tool;
+ if(e.pointerType==='touch'&&isDraw(tool)&&!['zoom','brush','hl'].includes(tool)){e.preventDefault();if(S.tTouch)return;
+  if($('#pop').classList.contains('show'))return;
+  try{svg.setPointerCapture(e.pointerId)}catch(_){}XF=xform();const p=pos(e);
+  if(S.pending){const q=fromScreen(p.x,p.y);if(q){S.pending.pts[S.pending.pts.length-1]=q;dirty()}S.tTouch={id:e.pointerId,cx:e.clientX,cy:e.clientY,moved:false,fresh:false};return}
+  onDownCore(e);S.tTouch=S.pending?{id:e.pointerId,cx:e.clientX,cy:e.clientY,moved:false,fresh:true}:null;return}
  if(tool==='replay'||(isDraw(tool)&&!['zoom','brush','hl'].includes(tool))){if(e.button!==0&&e.pointerType==='mouse')return;e.preventDefault();
   let p0=null;try{p0=main.timeScale().scrollPosition()}catch(_){}
   S.panTry={cx:e.clientX,cy:e.clientY,pos0:p0,moved:false,id:e.pointerId,ev:{button:0,clientX:e.clientX,clientY:e.clientY,pointerId:e.pointerId,target:e.target,preventDefault(){}}};
@@ -2894,7 +2907,10 @@ function onDownCore(e){
  svg.setPointerCapture(e.pointerId);charts().forEach(c=>c.applyOptions({handleScroll:false,handleScale:false}));e.preventDefault();
 }
 svg.addEventListener('pointerdown',onDown);
+// SVG içindeki çizimlerde CSS touch-action çalışmıyor: dokunmatikte çizime/tutamağa basınca tarayıcı kaydırmasın
+svg.addEventListener('touchstart',e=>{const t=e.target;if(t&&t.closest&&t.closest('g.d')&&!S.locked)e.preventDefault()},{passive:false});
 svg.addEventListener('pointermove',e=>{const p=pos(e);if(S.dmDrag){dmDragMove(p.y);return}
+ if(S.tTouch){if(e.pointerId!==S.tTouch.id)return;if(!S.tTouch.moved&&Math.hypot(e.clientX-S.tTouch.cx,e.clientY-S.tTouch.cy)>8)S.tTouch.moved=true}
  if(S.panTry&&panMove(e))return;
  if(S.tool==='replay'){S.rx=p.x;dirty();return}
  if(S.brushing){const q=fromScreen(p.x,p.y,false);if(q)S.pending.pts.push(q);dirty();return}
@@ -2912,6 +2928,8 @@ function applyHandle(d,h,np){const P=d.pts;
  if(d.type==='vline'){P[0].t=np.t;return}
  P[h]={...np}}
 function endPointer(ev){
+ if(S.tTouch){if(!ev||ev.pointerId!==S.tTouch.id)return;const t=S.tTouch;S.tTouch=null;if(ev.type==='pointercancel'||!S.pending){dirty();return}
+  if(!t.fresh||t.moved)onDownCore({button:0,clientX:ev.clientX,clientY:ev.clientY,pointerId:ev.pointerId,target:ev.target,preventDefault(){}});else dirty();return}
  if(S.panTry){const pt=S.panTry;S.panTry=null;svg.style.cursor='';if(!pt.moved&&ev&&ev.type==='pointerup')onDownCore(pt.ev);else dirty();return}
  if(S.dmDrag){dmDragEnd();return}
  if(S.brushing){S.brushing=false;if(S.pending&&S.pending.pts.length>1)finish();else{S.pending=null;dirty()}return}
