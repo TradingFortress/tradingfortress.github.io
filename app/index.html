@@ -2934,7 +2934,9 @@ function onDownCore(e){
 svg.addEventListener('pointerdown',onDown);
 // SVG içindeki çizimlerde CSS touch-action çalışmıyor: dokunmatikte çizime/tutamağa basınca tarayıcı kaydırmasın
 svg.addEventListener('touchstart',e=>{const t=e.target;if(t&&t.closest&&t.closest('g.d')&&!S.locked)e.preventDefault()},{passive:false});
-svg.addEventListener('pointermove',e=>{const p=pos(e);if(S.dmDrag){dmDragMove(p.y);return}
+// çizim tutulup sürüklenirken / çizim modunda grafik fareyi göremiyor: artı imleci (crosshair) parmağı/fareyi takip etsin
+function xhFollow(p){try{const n=S.data.length;if(!n||!mainS)return;const pr=pOfY(p.y);if(pr==null||!isFinite(pr))return;let l=Math.round(lOfX(p.x));if(!isFinite(l))return;l=Math.max(0,Math.min(n-1,l));main.setCrosshairPosition(pr,S.data[l].time,mainS)}catch(_){}}
+svg.addEventListener('pointermove',e=>{const p=pos(e);xhFollow(p);if(S.dmDrag){dmDragMove(p.y);return}
  if(S.tTouch){if(e.pointerId!==S.tTouch.id)return;if(!S.tTouch.moved&&Math.hypot(e.clientX-S.tTouch.cx,e.clientY-S.tTouch.cy)>8)S.tTouch.moved=true}
  if(S.panTry&&panMove(e))return;
  if(S.tool==='replay'){S.rx=p.x;dirty();return}
