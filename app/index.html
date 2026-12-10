@@ -729,6 +729,20 @@ svg.i.dx .d{fill:currentColor;fill-opacity:.14;stroke:none;transition:fill-opaci
 #wl .sf{position:absolute;right:30px;top:50%;transform:translateY(-50%);width:22px;height:22px;display:grid;place-items:center;background:transparent;border:0;color:var(--mu);font-size:14px;cursor:pointer;opacity:0}#wl .wr:hover .sf{opacity:1}#wl .sf.on{color:#f7c948}#wlOnlyBtn.on{color:#f7c948!important}
 #alPops{position:fixed;right:18px;top:60px;z-index:9999;display:flex;flex-direction:column;gap:10px;pointer-events:none}.alpop{pointer-events:all;width:330px;background:linear-gradient(160deg,rgba(255,255,255,.06),rgba(255,255,255,0)) ,var(--pn);border:1px solid var(--ln);border-left:4px solid var(--ac2);border-radius:12px;box-shadow:0 14px 40px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.03);overflow:hidden;animation:apin .35s cubic-bezier(.2,.9,.3,1.3)}.alpop.out{animation:apout .3s forwards}@keyframes apin{from{transform:translateX(40px) scale(.95);opacity:0}to{transform:none;opacity:1}}@keyframes apout{to{transform:translateX(40px);opacity:0}}.aph{display:flex;align-items:center;gap:8px;padding:9px 12px 0;font-size:11px;color:var(--mu)}.apl{display:flex;align-items:center;gap:6px;color:var(--ink)}.apl b{font-size:12.5px;font-weight:800}.apl b i{font-style:normal;color:var(--ac)}.apt{margin-left:auto}.apx{color:var(--mu);font-size:13px;padding:2px 5px;border-radius:4px}.apx:hover{background:var(--hv)}.apb{display:flex;gap:12px;padding:10px 14px 6px}.apbell{width:42px;height:42px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:21px;background:color-mix(in srgb,var(--ac2) 18%,transparent);box-shadow:0 0 0 0 var(--ac2);animation:appulse 1.4s ease-out 3}@keyframes appulse{70%{box-shadow:0 0 0 12px transparent}100%{box-shadow:0 0 0 0 transparent}}.apm{min-width:0}.apti{font-weight:800;font-size:14px;color:var(--ac2);letter-spacing:.01em}.apsy{display:flex;align-items:center;gap:6px;margin-top:4px;font-size:13px}.appx{margin-left:auto;font-weight:800;font-size:15px;font-variant-numeric:tabular-nums}.apds{margin-top:4px;font-size:12.5px;color:var(--ink)}.apsub{margin-top:3px;font-size:11.5px;color:var(--mu)}.apf{display:flex;gap:8px;padding:8px 14px 12px}.apf button{flex:1;height:30px;border-radius:6px;font-weight:600;font-size:12.5px;border:1px solid var(--ln);color:var(--ink)}.apf .apgo{background:var(--ac2);border-color:var(--ac2);color:#fff}.apbar{height:3px;background:var(--ac2);transform-origin:left;animation:apbar 25s linear forwards}@keyframes apbar{to{transform:scaleX(0)}}
 #adBox{position:absolute;left:12px;bottom:44px;z-index:6;background:var(--pn);border:1px solid var(--ln);border-radius:8px;box-shadow:0 6px 24px rgba(0,0,0,.35);padding:4px 6px 6px;display:none}#adBox.on{display:block}#adBox .adh{display:flex;align-items:center;justify-content:space-between;font-size:10.5px;color:var(--mu);padding:0 2px 3px}#adBox .adh button{color:var(--mu);font-size:13px;line-height:1;padding:2px 4px;border-radius:4px}#adBox .adh button:hover{background:var(--hv);color:var(--ink)}
+
+/* telefon kullanılabilirlik düzeltmeleri */
+@media(max-width:700px){
+ .lg .ir .in{pointer-events:auto;cursor:pointer}
+ .lg .ir:not(.tap) .ib{display:none}
+ .lg .ir{margin-top:0;font-size:11px}
+ .lg .ir.tap{background:color-mix(in srgb,var(--pn) 80%,transparent);border-radius:6px;padding:1px 4px}
+ .qt{margin-top:4px!important;gap:5px!important}
+ .qt button{min-width:62px!important;padding:2px 8px 4px!important;border-radius:7px!important;font-size:8.5px!important;box-shadow:0 2px 0 rgba(0,0,0,.35)!important}
+ .qt button::before{border-radius:7px 7px 0 0!important}
+ .qt button b{font-size:11px!important}
+ #tools .tsep{width:1px!important;height:24px!important;margin:0 4px!important}
+}
+#bot .lwc{flex:none}
 </style>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6229485298648758" crossorigin="anonymous"></script>
 </head>
@@ -2115,7 +2129,7 @@ function indRow(r,i){const def=r.def,inst=r.inst,ps=def.inp||inst.si===false?'':
  const dp=indDp(inst,def);
  const vals=inst.sv===false?'':def.pl.map(pl=>{const v=valAt(r,pl,i);const col=(pl.t==='hist'&&r.out?.[pl.k+'C']?.[i-(pl.off?pl.off(inst.p):0)])||inst.c?.[pl.k]||pl.c;return v==null?'':`<span class="vv" style="color:${esc(col)}">${def.big?fmtBig(v):fmt(v,dp)}</span>`}).join(' ');
  const vx=def.lbl&&r.out&&inst.sv!==false?def.lbl(r.out,i):'';
- return`<div class="ir${inst.hide?' off':''}" data-u="${esc(inst.u)}"><span class="in">${esc(def.s)}${ps?' '+esc(ps):''}</span>${vals}${vx?' '+vx:''}<span class="ib"><button data-act="eye" title="${inst.hide?'Göster':'Gizle'}">${ic(inst.hide?'eyeoff':'eye')}</button><button data-act="cfg" title="Ayarlar">${ic('cfg')}</button><button data-act="del" title="Kaldır">${ic('x')}</button></span></div>`}
+ return`<div class="ir${inst.hide?' off':''}${S.lgSel===inst.u?' tap':''}" data-u="${esc(inst.u)}"><span class="in">${esc(def.s)}${ps?' '+esc(ps):''}</span>${vals}${vx?' '+vx:''}<span class="ib"><button data-act="eye" title="${inst.hide?'Göster':'Gizle'}">${ic(inst.hide?'eyeoff':'eye')}</button><button data-act="cfg" title="Ayarlar">${ic('cfg')}</button><button data-act="del" title="Kaldır">${ic('x')}</button></span></div>`}
 function legend(){
  const d=S.data;if(!d.length){$('#lg').innerHTML='';return}
  const i=S.hover!=null&&S.hover>=0&&S.hover<d.length?S.hover:d.length-1,c=d[i],up=c.close>=c.open,cl=up?'up':'dn',ch=c.close-c.open,chp=ch/c.open*100,tfl=TFS.find(t=>t[0]===S.tf)?.[1]||S.tf;
@@ -2131,7 +2145,10 @@ function legend(){
  $('#lg').innerHTML=h;
  subs.forEach(p=>{const r=R[p.u];if(r)p.el.querySelector('.plg').innerHTML=indRow(r,i)});
 }
-document.addEventListener('click',e=>{const qt=e.target.closest('[data-qt]');if(qt){DM.side=+qt.dataset.qt;DM.type='market';setSide('trade');setMob('side');renderDmForm();setTimeout(()=>$('#dmAmt')?.focus(),50);return}const cx=e.target.closest('[data-cmpx]');if(cx){S.cmp=S.cmp.filter(k=>k!==cx.dataset.cmpx);ls.set('cmp',S.cmp);loadCmp();return}const b=e.target.closest('[data-act]');if(!b)return;const act=b.dataset.act;
+document.addEventListener('click',e=>{const qt=e.target.closest('[data-qt]');if(qt){DM.side=+qt.dataset.qt;DM.type='market';setSide('trade');setMob('side');renderDmForm();setTimeout(()=>$('#dmAmt')?.focus(),50);return}const cx=e.target.closest('[data-cmpx]');if(cx){S.cmp=S.cmp.filter(k=>k!==cx.dataset.cmpx);ls.set('cmp',S.cmp);loadCmp();return}const b=e.target.closest('[data-act]');
+ // telefonda gösterge satırı sade: adına dokununca göz/ayar/sil butonları açılır
+ if(!b&&innerWidth<=700){const ir=e.target.closest('.lg .ir');if(ir){S.lgSel=S.lgSel===ir.dataset.u?null:ir.dataset.u;legend();return}}
+ if(!b)return;const act=b.dataset.act;
  if(act==='lgt'){S.lgOpen=!S.lgOpen;S.ui.lgOpen=S.lgOpen;ls.set('ui',S.ui);legend();return}
  const u=b.closest('[data-u]')?.dataset.u,inst=S.inds.find(x=>x.u===u);if(!inst)return;
  if(act==='eye'){inst.hide=!inst.hide;saveInds();updVis();legend();renderObj()}
