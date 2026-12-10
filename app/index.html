@@ -374,7 +374,7 @@ aside.wide .wr,aside.wide .wlh2{grid-template-columns:4px 22px minmax(0,1fr) 80p
 #demoBtn .lbl{font-variant-numeric:tabular-nums}
 #mtabs{display:none}
 @media(max-width:700px){
- #app{grid-template-columns:minmax(0,1fr);grid-template-rows:44px minmax(0,1fr) 44px 48px}
+ #app{grid-template-columns:minmax(0,1fr);grid-template-rows:44px minmax(0,1fr) 42px 40px}
  #tools{grid-row:3;flex-direction:row;border:0;border-top:1px solid var(--ln);padding:0 4px;overflow-x:auto;overflow-y:hidden}
  .tsep{width:1px;height:24px;margin:0 4px}
  aside{position:fixed;left:0;right:0;top:88px;bottom:48px;z-index:20;display:none;border:0}
@@ -743,6 +743,17 @@ svg.i.dx .d{fill:currentColor;fill-opacity:.14;stroke:none;transition:fill-opaci
  #tools .tsep{width:1px!important;height:24px!important;margin:0 4px!important}
 }
 #bot .lwc{flex:none}
+
+@media(max-width:700px){
+ .lg .exn,.lg .ohl{display:none}
+ .lg{font-size:11px;top:4px;left:6px}
+ .lg .nm{font-size:12px}
+ .lg .lgc{font-size:11px;padding:2px 8px;margin-top:3px}
+ #bot{height:28px}#bot button{height:22px;font-size:11.5px;padding:0 7px}
+ #bot .lwc{font-size:9px;opacity:.6}
+ #mtabs button{font-size:13px}
+ .plg{font-size:11px}
+}
 </style>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6229485298648758" crossorigin="anonymous"></script>
 </head>
@@ -1150,7 +1161,7 @@ const S={
  wl:ls.get('wl',['F:BTCUSDT','F:ETHUSDT','F:SOLUSDT','F:XRPUSDT','F:BNBUSDT','F:DOGEUSDT','F:AVAXUSDT','F:LINKUSDT','F:SUIUSDT','F:PAXGUSDT','S:BTCUSDT','S:ETHUSDT']),
  alarms:ls.get('alarms',[]),magnet:ls.get('magnet',false),
  full:[],data:[],tick:{},syms:[],prec:2,refP:1,tool:'cross',cursor:ls.get('cursor','cross'),pending:null,sel:null,drag:null,
- draws:[],hist:{u:[],r:[]},locked:false,hidden:false,hover:null,replay:null,kws:null,noMore:false,loadingMore:false,lgOpen:ls.get('ui',{}).lgOpen??true,dv:0,lastPx:{},W:0,H:0,det:{}
+ draws:[],hist:{u:[],r:[]},locked:false,hidden:false,hover:null,replay:null,kws:null,noMore:false,loadingMore:false,lgOpen:innerWidth<=700?(ls.get('ui',{}).lgOpenM??false):(ls.get('ui',{}).lgOpen??true),dv:0,lastPx:{},W:0,H:0,det:{}
 };
 const mk=k=>{const i=k.indexOf(':');return{m:k.slice(0,i),s:k.slice(i+1)}};
 const lbl=k=>{const x=S.symi&&S.symi.get(k),{m,s}=mk(k);return(x?x.s:s.replace(/-SWAP$/,'').replace(/-/g,''))+(['F','BY','OK','BG'].includes(m)?'.P':'')};
@@ -2292,10 +2303,10 @@ function legend(){
  const d=S.data;if(!d.length){$('#lg').innerHTML='';return}
  const i=S.hover!=null&&S.hover>=0&&S.hover<d.length?S.hover:d.length-1,c=d[i],up=c.close>=c.open,cl=up?'up':'dn',ch=c.close-c.open,chp=ch/c.open*100,tfl=TFS.find(t=>t[0]===S.tf)?.[1]||S.tf;
  const{m}=mk(S.key);
- let h=`<div class="r1"><span class="nm">${avatar(S.key,18)}${esc(lbl(S.key))} · ${esc(tfl)} · ${esc(exOf(S.key))}${isPerp(S.key)?' Vadeli':m==='BI'?'':' Spot'}</span>
- <span><span class="k">${OHLC[0]}</span> <span class="${cl}">${fmt(c.open)}</span></span><span><span class="k">${OHLC[1]}</span> <span class="${cl}">${fmt(c.high)}</span></span>
- <span><span class="k">${OHLC[2]}</span> <span class="${cl}">${fmt(c.low)}</span></span><span><span class="k">${OHLC[3]}</span> <span class="${cl}">${fmt(c.close)}</span></span>
- <span class="${cl}">${ch>=0?'+':''}${fmt(ch)} (${pct(chp)})</span><span><span class="k">Hac</span> ${fmtBig(c.volume)}</span></div>`;
+ let h=`<div class="r1"><span class="nm">${avatar(S.key,18)}${esc(lbl(S.key))} · ${esc(tfl)}<span class="exn"> · ${esc(exOf(S.key))}${isPerp(S.key)?' Vadeli':m==='BI'?'':' Spot'}</span></span>
+ <span class="ohl"><span class="k">${OHLC[0]}</span> <span class="${cl}">${fmt(c.open)}</span></span><span class="ohl"><span class="k">${OHLC[1]}</span> <span class="${cl}">${fmt(c.high)}</span></span>
+ <span class="ohl"><span class="k">${OHLC[2]}</span> <span class="${cl}">${fmt(c.low)}</span></span><span><span class="k">${OHLC[3]}</span> <span class="${cl}">${fmt(c.close)}</span></span>
+ <span class="${cl}">${ch>=0?'+':''}${fmt(ch)} (${pct(chp)})</span><span class="ohl"><span class="k">Hac</span> ${fmtBig(c.volume)}</span></div>`;
  if(S.ui.qt!==false){const lp=(S.replay?S.data:S.full).at(-1)?.close;h+=`<div class="qt"><button class="qs" data-qt="-1" title="Demo hesapta SAT">SAT<b>${fmt(lp)}</b></button><button class="qb" data-qt="1" title="Demo hesapta AL">AL<b>${fmt(lp)}</b></button></div>`}
  h+=S.cmp.map((k,ci)=>{const cs=cmpS[k],d=cs?.data;let v=null,ch=null;if(d&&d.length){const t=c.time;let q=null;for(let j=d.length-1;j>=0;j--)if(d[j].time<=t){q=d[j];break}if(q){v=q.value;const f=d[0].value;ch=(v-f)/f*100}}return`<div class="cmpr"><span style="width:10px;height:3px;border-radius:2px;background:${CMPC[ci%CMPC.length]}"></span><span>${esc(lbl(k))}</span><span style="color:${CMPC[ci%CMPC.length]}">${v==null?'':fmt(v,precOf(k))}${ch==null?'':' ('+pct(ch)+')'}</span><span class="ib"><button data-cmpx="${esc(k)}" title="Karşılaştırmadan kaldır">${ic('x')}</button></span></div>`}).join('');
  const ov=Object.values(R).filter(r=>r.def.pane===0);
@@ -2307,7 +2318,7 @@ document.addEventListener('click',e=>{const qt=e.target.closest('[data-qt]');if(
  // telefonda gösterge satırı sade: adına dokununca göz/ayar/sil butonları açılır
  if(!b&&innerWidth<=700){const ir=e.target.closest('.lg .ir');if(ir){S.lgSel=S.lgSel===ir.dataset.u?null:ir.dataset.u;legend();return}}
  if(!b)return;const act=b.dataset.act;
- if(act==='lgt'){S.lgOpen=!S.lgOpen;S.ui.lgOpen=S.lgOpen;ls.set('ui',S.ui);legend();return}
+ if(act==='lgt'){S.lgOpen=!S.lgOpen;if(innerWidth<=700)S.ui.lgOpenM=S.lgOpen;else S.ui.lgOpen=S.lgOpen;ls.set('ui',S.ui);legend();return}
  const u=b.closest('[data-u]')?.dataset.u,inst=S.inds.find(x=>x.u===u);if(!inst)return;
  if(act==='eye'){inst.hide=!inst.hide;saveInds();updVis();legend();renderObj()}
  if(act==='del'){S.inds=S.inds.filter(x=>x!==inst);saveInds();rebuildInds()}
