@@ -1801,7 +1801,165 @@ const DEFS5=[
  {id:'maxs',n:'Hareketli Ortalama Kesişim Stratejisi',s:'MA Kesişim',cat:'strat',pane:0,special:'prim',p:{type:'EMA',fast:9,slow:21,long:false,sig:true,hist:400},pl:[{k:'a',c:'#f7a600',w:2,n:'Hızlı'},{k:'b',c:'#2962ff',w:2,n:'Yavaş'}],f:maxSF,lbl:btLbl,inp:[{k:'type',t:'sel',l:'Ortalama türü',o:MAT},{k:'fast',t:'int',l:'Hızlı'},{k:'slow',t:'int',l:'Yavaş'},...STRI]},
 ];
 
-DEFS.push(...DEFS2,...DEFS3,...DEFS4,...DEFS5);
+// ===== POPÜLER 2 — TradingView popüler listesinden esinlenen, tamamen kendi yazdığımız göstergeler =====
+const HTFO=[['60','1 saat'],['240','4 saat'],['1440','1 gün'],['10080','1 hafta']];
+// mumları üst zaman dilimine göre grupla -> [{a,b,o,h,l,c}]
+function htfBars(x,min){const n=x.c.length,sec=(+min||240)*60,off=sec===604800?345600:0,out=[];let cur=null,key=null;
+ for(let i=0;i<n;i++){const k=Math.floor(((x.t?.[i]??i*60)-off)/sec);if(k!==key){if(cur)out.push(cur);key=k;cur={a:i,b:i,o:x.o[i],h:x.h[i],l:x.l[i],c:x.c[i]}}else{cur.b=i;cur.h=Math.max(cur.h,x.h[i]);cur.l=Math.min(cur.l,x.l[i]);cur.c=x.c[i]}}
+ if(cur){cur.open=1;out.push(cur)}return out}
+// birbirini izleyen (tepe-dip-tepe…) salınım noktaları
+function altPiv(x,L){const{hs,ls}=pivList(x,L,L),all=[...hs.map(q=>({...q,hi:1})),...ls.map(q=>({...q,hi:0}))].sort((a,b)=>a.i-b.i),o=[];
+ all.forEach(q=>{const t=o[o.length-1];if(t&&t.hi===q.hi){if(q.hi?q.p>t.p:q.p<t.p)o[o.length-1]=q}else o.push(q)});return o}
+const ATR=(x,n=14)=>rma(trf(x),n);
+
+// 1) Likidite Avcısı — likidite süpürmesi + geri dönüş sinyali
+function liqhF(x,p){const n=x.c.length,{hs,ls}=pivList(x,p.len,p.len),vm=sma(x.v,20),ln=[],mk=[],from=n-p.hist;const H=hs.map(q=>({...q})),Lw=ls.map(q=>({...q}));
+ for(let i=0;i<n;i++){const vok=!p.vf||(vm[i]!=null&&x.v[i]>vm[i]*p.vm);
+  H.forEach(q=>{if(q.sw||q.c>i||i<=q.i)return;if(x.h[i]>q.p){q.sw=i;if(x.c[i]<q.p&&vok&&i>=from){ln.push({a:q.i,b:i,p0:q.p,c:RED,d:1,w:1,t:'Süpürme',tp:'mid',up:1});mk.push({i,p:x.h[i],up:0,t:'SAT',c:RED})}}});
+  Lw.forEach(q=>{if(q.sw||q.c>i||i<=q.i)return;if(x.l[i]<q.p){q.sw=i;if(x.c[i]>q.p&&vok&&i>=from){ln.push({a:q.i,b:i,p0:q.p,c:GRN,d:1,w:1,t:'Süpürme',tp:'mid',up:0});mk.push({i,p:x.l[i],up:1,t:'AL',c:GRN})}}})}
+ if(p.pools){H.filter(q=>!q.sw).slice(-p.np).forEach(q=>ln.push({a:q.i,b:null,p0:q.p,c:'rgba(242,54,69,.75)',w:1,t:'Alıcı likiditesi',tp:'end',up:1}));
+  Lw.filter(q=>!q.sw).slice(-p.np).forEach(q=>ln.push({a:q.i,b:null,p0:q.p,c:'rgba(8,153,129,.8)',w:1,t:'Satıcı likiditesi',tp:'end',up:0}))}
+ return{ln,mk}}
+
+// 2) HTF Süpürme + CISD
+function htfsF(x,p){const n=x.c.length,B=htfBars(x,p.htf),ln=[],mk=[],bx=[],from=n-p.hist;
+ for(let k=1;k<B.length;k++){const P=B[k-1],C=B[k];let done=0;
+  if(p.lvl&&k>=B.length-3){ln.push({a:P.a,b:C.b+(C.open?20:0),p0:P.h,c:'#787b86',d:1,w:1,t:'HTF Y',tp:'end',up:1},{a:P.a,b:C.b+(C.open?20:0),p0:P.l,c:'#787b86',d:1,w:1,t:'HTF D',tp:'end',up:0})}
+  for(let i=C.a;i<=C.b&&!done;i++){
+   if(x.h[i]>P.h){// tepe süpürüldü -> ayı CISD ara
+    let j=i;while(j>C.a&&x.c[j-1]>x.o[j-1])j--;const lvl=x.o[j<i?j:i];
+    for(let m=i;m<=Math.min(C.b,i+p.win);m++){if(x.c[m]<lvl){if(m>=from){mk.push({i:m,p:x.h[m],up:0,t:'CISD SAT',c:RED});ln.push({a:j,b:m,p0:lvl,c:RED,w:1.5,t:'CISD',tp:'mid',up:1});bx.push({a:i,b:i+1,top:x.h[i],bot:P.h,c:RED,o:.3})}done=1;break}}if(!done)done=2}
+   else if(x.l[i]<P.l){let j=i;while(j>C.a&&x.c[j-1]<x.o[j-1])j--;const lvl=x.o[j<i?j:i];
+    for(let m=i;m<=Math.min(C.b,i+p.win);m++){if(x.c[m]>lvl){if(m>=from){mk.push({i:m,p:x.l[m],up:1,t:'CISD AL',c:GRN});ln.push({a:j,b:m,p0:lvl,c:GRN,w:1.5,t:'CISD',tp:'mid',up:0});bx.push({a:i,b:i+1,top:P.l,bot:x.l[i],c:GRN,o:.3})}done=1;break}}if(!done)done=2}}}
+ return{ln,mk,bx}}
+
+// 3) CRT Likidite (mum aralığı teorisi)
+function crtF(x,p){const n=x.c.length,B=htfBars(x,p.htf),ln=[],mk=[],bx=[],from=n-p.hist;
+ for(let k=1;k<B.length;k++){const A=B[k-1],C=B[k];if(C.open&&!p.live)continue;const end=Math.min(n+15,C.b+(C.b-C.a+1));
+  const bull=C.l<A.l&&C.c>A.l&&C.c<A.h,bear=C.h>A.h&&C.c<A.h&&C.c>A.l;if(!(bull||bear)||C.b<from)continue;
+  bx.push({a:A.a,b:end,top:A.h,bot:A.l,c:bull?GRN:RED,o:.07,t:'CRT'});
+  ln.push({a:C.b,b:end,p0:bull?A.h:A.l,c:bull?GRN:RED,w:1.5,d:1,t:'Hedef '+fmt(bull?A.h:A.l),tp:'end',up:bull?1:0},{a:C.b,b:end,p0:bull?C.l:C.h,c:'#787b86',w:1,d:1,t:'Stop',tp:'end',up:bull?0:1});
+  mk.push(bull?{i:C.b,p:x.l[C.b],up:1,t:'CRT AL',c:GRN}:{i:C.b,p:x.h[C.b],up:0,t:'CRT SAT',c:RED})}
+ return{ln,mk,bx}}
+
+// 4) Boğa / Ayı Tuzağı Dedektörü
+function trapF(x,p){const n=x.c.length,hi=hh(x.h,p.len),lo=ll(x.l,p.len),vm=sma(x.v,20),ln=[],mk=[],from=n-p.hist;let ob=null,os=null;
+ for(let i=p.len+1;i<n;i++){const H=hi[i-1],L=lo[i-1];if(H==null)continue;
+  if(!ob&&x.c[i]>H&&(!p.vf||x.v[i]>vm[i]))ob={i,lv:H};if(!os&&x.c[i]<L&&(!p.vf||x.v[i]>vm[i]))os={i,lv:L};
+  if(ob&&i>ob.i){if(x.c[i]<ob.lv){if(i>=from){mk.push({i,p:x.h[i],up:0,t:'Boğa tuzağı',c:RED});ln.push({a:ob.i-3,b:i,p0:ob.lv,c:RED,w:1.5,d:1})}ob=null}else if(i-ob.i>p.win)ob=null}
+  if(os&&i>os.i){if(x.c[i]>os.lv){if(i>=from){mk.push({i,p:x.l[i],up:1,t:'Ayı tuzağı',c:GRN});ln.push({a:os.i-3,b:i,p0:os.lv,c:GRN,w:1.5,d:1})}os=null}else if(i-os.i>p.win)os=null}}
+ return{ln,mk}}
+
+// 5) SMC Hedefleri — BOS/CHoCH sonrası giriş, stop ve TP1-3
+function smctF(x,p){const n=x.c.length,{hs,ls}=pivList(x,p.len,p.len),ln=[],mk=[],from=n-p.hist;let top=null,bot=null,hi=0,li=0,tr=0,lastSig=-1e9;const sigs=[];
+ for(let i=0;i<n;i++){while(hi<hs.length&&hs[hi].c<=i){top={...hs[hi]};hi++}while(li<ls.length&&ls[li].c<=i){bot={...ls[li]};li++}
+  if(top&&!top.x&&x.c[i]>top.p){const t=tr<0?'CHoCH':'BOS';tr=1;top.x=1;if(bot&&(p.choch?t==='CHoCH':1))sigs.push({i,up:1,t,lv:top.p,a:top.i,st:bot.p})}
+  if(bot&&!bot.x&&x.c[i]<bot.p){const t=tr>0?'CHoCH':'BOS';tr=-1;bot.x=1;if(top&&(p.choch?t==='CHoCH':1))sigs.push({i,up:0,t,lv:bot.p,a:bot.i,st:top.p})}}
+ sigs.filter(s=>s.i>=from).slice(-p.max).forEach((s,k,arr)=>{const e=x.c[s.i],R=Math.abs(e-s.st);if(!(R>0))return;const d=s.up?1:-1,end=Math.min(n+20,(arr[k+1]?.i??s.i+40)),col=s.up?GRN:RED;
+  ln.push({a:s.a,b:s.i,p0:s.lv,c:col,w:1,d:1,t:s.t,tp:'mid',up:s.up?1:0});
+  ln.push({a:s.i,b:end,p0:e,c:'#2962ff',w:1,t:'Giriş',tp:'end',up:1},{a:s.i,b:end,p0:s.st,c:'#787b86',w:1,d:1,t:'Stop',tp:'end',up:s.up?0:1});
+  [1,2,3].forEach(m=>{const tp=e+d*R*m*p.rr;let hit='';for(let j=s.i+1;j<Math.min(n,end);j++){if(s.up?x.h[j]>=tp:x.l[j]<=tp){hit=' ✓';break}}ln.push({a:s.i,b:end,p0:tp,c:col,w:1,t:`TP${m}${hit}`,tp:'end',up:s.up?1:0})});
+  mk.push(s.up?{i:s.i,p:x.l[s.i],up:1,t:'AL',c:GRN}:{i:s.i,p:x.h[s.i],up:0,t:'SAT',c:RED})});
+ return{ln,mk}}
+
+// 6) RSI + SMC Sinyalleri (RSI panelde, sinyaller grafikte)
+function rsmcF(x,p){const n=x.c.length,r=rsiF(x.c,p.len),{hs,ls}=pivList(x,p.sl,p.sl),mk=[],from=n-p.hist;let top=null,bot=null,hi=0,li=0,lastOS=-1e9,lastOB=-1e9;
+ for(let i=0;i<n;i++){while(hi<hs.length&&hs[hi].c<=i){top={...hs[hi]};hi++}while(li<ls.length&&ls[li].c<=i){bot={...ls[li]};li++}
+  if(r[i]!=null){if(r[i]<p.os)lastOS=i;if(r[i]>p.ob)lastOB=i}
+  if(top&&!top.x&&x.c[i]>top.p){top.x=1;if(i-lastOS<=p.win&&i>=from)mk.push({i,p:x.l[i],up:1,t:'AL',c:GRN})}
+  if(bot&&!bot.x&&x.c[i]<bot.p){bot.x=1;if(i-lastOB<=p.win&&i>=from)mk.push({i,p:x.h[i],up:0,t:'SAT',c:RED})}}
+ return{v:r,vC:r.map(v=>v==null?null:v>p.ob?RED:v<p.os?GRN:'#7e57c2'),mk}}
+
+// 7) Otomatik Harmonik Formasyonlar (Gartley, Bat, Butterfly, Crab)
+const HARM=[['Gartley',[.568,.668],[.382,.886],[1.13,1.618],[.746,.826]],['Bat',[.382,.5],[.382,.886],[1.618,2.618],[.846,.926]],['Butterfly',[.746,.826],[.382,.886],[1.618,2.24],[1.2,1.65]],['Crab',[.382,.618],[.382,.886],[2.24,3.618],[1.55,1.7]]];
+function harmF(x,p){const P=altPiv(x,p.len),ln=[],mk=[],tol=p.tol/100,n=x.c.length,from=n-p.hist,used=[];
+ const inR=(v,[a,b])=>v>=a*(1-tol)&&v<=b*(1+tol);
+ for(let k=4;k<P.length;k++){const[X,A,Bp,C,D]=P.slice(k-4,k+1);if(D.i<from)continue;const XA=Math.abs(A.p-X.p),AB=Math.abs(Bp.p-A.p),BC=Math.abs(C.p-Bp.p),CD=Math.abs(D.p-C.p),XD=Math.abs(A.p-D.p);if(!XA||!AB||!BC)continue;
+  const r1=AB/XA,r2=BC/AB,r3=CD/BC,r4=XD/XA;const h=HARM.find(([nm,a,b,c,d])=>p['h'+nm]!==false&&inR(r1,a)&&inR(r2,b)&&inR(r3,c)&&inR(r4,d));if(!h)continue;
+  const bull=!D.hi,col=bull?GRN:RED,pts=[X,A,Bp,C,D];for(let q=0;q<4;q++)ln.push({a:pts[q].i,b:pts[q+1].i,p0:pts[q].p,p1:pts[q+1].p,c:col,w:2});
+  ln.push({a:X.i,b:Bp.i,p0:X.p,p1:Bp.p,c:col,w:1,d:1},{a:Bp.i,b:D.i,p0:Bp.p,p1:D.p,c:col,w:1,d:1},{a:X.i,b:D.i,p0:X.p,p1:D.p,c:col,w:1,d:1,t:`${h[0]} (${r4.toFixed(3)})`,tp:'mid',up:bull?0:1});
+  ['X','A','B','C','D'].forEach((l,q)=>mk.push({i:pts[q].i,p:pts[q].p,up:pts[q].hi?0:1,t:l,c:col,pl:1}));
+  mk.push(bull?{i:D.i,p:D.p,up:1,t:'AL',c:GRN}:{i:D.i,p:D.p,up:0,t:'SAT',c:RED});
+  if(p.tgt){const ad=Math.abs(A.p-D.p),e=Math.min(n+15,D.i+30),s=bull?1:-1;[.382,.618].forEach(f=>ln.push({a:D.i,b:e,p0:D.p+s*ad*f,c:col,w:1,d:1,t:'Hedef '+f,tp:'end',up:bull?1:0}))}}
+ return{ln,mk}}
+
+// 8) Seviye Radarı — çok dokunuşlu, öbeklenmiş destek/direnç seviyeleri
+function lvlrF(x,p){const n=x.c.length,P=altPiv(x,p.len),atr=ATR(x),a=atr[n-1]||0,th=a*p.tol,last=x.c[n-1],cl=[];if(!a)return{ln:[]};
+ P.filter(q=>q.i>=n-p.look).forEach(q=>{const c=cl.find(c=>Math.abs(c.p-q.p)<=th);if(c){c.p=(c.p*c.k+q.p)/(c.k+1);c.k++;c.a=Math.min(c.a,q.i);c.z=Math.max(c.z,q.i)}else cl.push({p:q.p,k:1,a:q.i,z:q.i})});
+ const ok=cl.filter(c=>c.k>=p.min),up=ok.filter(c=>c.p>last).sort((a,b)=>a.p-b.p).slice(0,p.cnt),dn=ok.filter(c=>c.p<=last).sort((a,b)=>b.p-a.p).slice(0,p.cnt),ln=[],bx=[];
+ [...up.map(c=>({...c,r:1})),...dn.map(c=>({...c,r:0}))].forEach(c=>{const col=c.r?RED:GRN,w=Math.min(3,.5+c.k*.5);bx.push({a:c.a,b:null,top:c.p+th/2,bot:c.p-th/2,c:col,o:.06+Math.min(.14,c.k*.025)});ln.push({a:c.a,b:null,p0:c.p,c:col,w,t:`${c.r?'Direnç':'Destek'} ×${c.k} · ${fmt(c.p)}`,tp:'end',up:c.r?1:0})});
+ return{ln,bx}}
+
+// 9) Kalman SuperTrend
+function kalF(x,p){const n=x.c.length,atr=ATR(x,p.atr),k=N(n),up=N(n),dn=N(n),mk=[],from=n-p.hist;let est=null,err=1,tu=null,td=null,d=1;
+ for(let i=0;i<n;i++){const z=x.c[i];if(est==null){est=z;err=1}else{err+=p.q/1000;const g=err/(err+p.r/1000);est+=g*(z-est);err*=(1-g)}k[i]=est;if(atr[i]==null)continue;
+  let u=est-p.mult*atr[i],dd=est+p.mult*atr[i];if(tu!=null){u=x.c[i-1]>tu?Math.max(u,tu):u;dd=x.c[i-1]<td?Math.min(dd,td):dd}const pd=d;if(td!=null&&x.c[i]>td)d=1;else if(tu!=null&&x.c[i]<tu)d=-1;
+  if(d!==pd&&i>=from&&p.sig)mk.push(d>0?{i,p:x.l[i],up:1,t:'AL',c:GRN}:{i,p:x.h[i],up:0,t:'SAT',c:RED});tu=u;td=dd;if(d>0)up[i]=u;else dn[i]=dd}
+ return{k,up,dn,mk,fills:p.fill?[{a:'k',b:'up',cols:up.map(v=>v==null?null:'rgba(8,153,129,.12)')},{a:'k',b:'dn',cols:dn.map(v=>v==null?null:'rgba(242,54,69,.12)')}]:undefined}}
+
+// 10) Çoklu Zaman Dilimi Trend Şeridi + Geri Çekilme
+function mtfrF(x,p){const n=x.c.length,m=[1,p.m2,p.m3],F=m.map(k=>ema(x.c,p.fast*k)),S_=m.map(k=>ema(x.c,p.slow*k)),sc=N(n),mk=[],from=n-p.hist,cols=N(n);
+ for(let i=0;i<n;i++){let s=0,ok=1;for(let j=0;j<3;j++){if(F[j][i]==null||S_[j][i]==null){ok=0;break}s+=F[j][i]>S_[j][i]?1:-1}if(!ok)continue;sc[i]=s;cols[i]=s===3?'rgba(8,153,129,.32)':s===-3?'rgba(242,54,69,.32)':s>0?'rgba(8,153,129,.13)':'rgba(242,54,69,.13)';
+  if(i>=from&&i>0&&p.sig){if(s===3&&x.l[i]<=F[0][i]&&x.c[i]>F[0][i]&&x.c[i]>x.o[i]&&!(x.l[i-1]<=F[0][i-1]))mk.push({i,p:x.l[i],up:1,t:'GÇ AL',c:GRN,sm:1});
+   if(s===-3&&x.h[i]>=F[0][i]&&x.c[i]<F[0][i]&&x.c[i]<x.o[i]&&!(x.h[i-1]>=F[0][i-1]))mk.push({i,p:x.h[i],up:0,t:'GÇ SAT',c:RED,sm:1})}}
+ const lc=sc.map(s=>s==null?null:s>0?GRN:RED);
+ return{f:F[0],fC:lc,s:S_[0],sC:lc,f3:F[2],s3:S_[2],fills:[{a:'f',b:'s',cols}],mk}}
+
+// 11) Likidite ve Bölge Ustası — arz/talep bölgeleri + eşit tepe/dip likidite havuzları
+function lzmF(x,p){const n=x.c.length,atr=ATR(x),bx=[],ln=[],z=[];
+ for(let i=2;i<n;i++){const a=atr[i];if(a==null)continue;const body=Math.abs(x.c[i]-x.o[i]);if(body<a*p.imp)continue;const b=i-1;if(Math.abs(x.c[b]-x.o[b])>a*.6)continue;
+  const up=x.c[i]>x.o[i];z.push({a:b,top:up?Math.max(x.o[b],x.c[b],x.h[b]):x.h[b],bot:up?x.l[b]:Math.min(x.o[b],x.c[b],x.l[b]),up,m:null,t:0})}
+ z.forEach(q=>{for(let j=q.a+2;j<n;j++){if(q.up?x.l[j]<=q.top&&x.l[j-1]>q.top:x.h[j]>=q.bot&&x.h[j-1]<q.bot)q.t++;if(q.up?x.c[j]<q.bot:x.c[j]>q.top){q.m=j;break}}});
+ const live=z.filter(q=>q.m==null);live.filter(q=>q.up).slice(-p.nz).forEach(q=>bx.push({a:q.a,b:null,top:q.top,bot:q.bot,c:GRN,o:.16,t:`Talep${q.t?' ·'+q.t:''}`}));
+ live.filter(q=>!q.up).slice(-p.nz).forEach(q=>bx.push({a:q.a,b:null,top:q.top,bot:q.bot,c:RED,o:.16,t:`Arz${q.t?' ·'+q.t:''}`}));
+ if(p.mit)z.filter(q=>q.m!=null&&q.m>n-150).slice(-6).forEach(q=>bx.push({a:q.a,b:q.m,top:q.top,bot:q.bot,c:'#787b86',o:.08}));
+ if(p.eq){const{hs,ls}=pivList(x,3,3),thr=i=>(atr[i]||0)*.15;const pool=(arr,hi)=>{for(let k=1;k<arr.length;k++){const A=arr[k-1],B=arr[k];if(B.i<n-p.hist||Math.abs(A.p-B.p)>thr(B.i))continue;let tk=null;for(let j=B.i+1;j<n;j++){if(hi?x.h[j]>Math.max(A.p,B.p):x.l[j]<Math.min(A.p,B.p)){tk=j;break}}
+   ln.push({a:A.i,b:tk??null,p0:(A.p+B.p)/2,c:hi?RED:GRN,w:tk?1:1.5,d:1,t:(hi?'EQH':'EQL')+(tk?' alındı':' · likidite'),tp:tk?'mid':'end',up:hi?1:0})}};pool(hs,1);pool(ls,0)}
+ return{bx,ln}}
+
+// 12) Fibonacci Geri Çekilme ve Dönüş Bölgeleri
+function fibzF(x,p){const n=x.c.length,P=altPiv(x,p.len),bx=[],ln=[],mk=[];if(P.length<2)return{bx};const B=P[P.length-1],A=P[P.length-2],up=B.hi,R=Math.abs(B.p-A.p);if(!R)return{bx};
+ const lv=f=>up?B.p-R*f:B.p+R*f,e=null;
+ bx.push({a:B.i,b:e,top:Math.max(lv(.5),lv(.618)),bot:Math.min(lv(.5),lv(.618)),c:'#f7a600',o:.18,t:'Altın bölge'},{a:B.i,b:e,top:Math.max(lv(.705),lv(.786)),bot:Math.min(lv(.705),lv(.786)),c:'#ab47bc',o:.14,t:'Derin'});
+ [0,.236,.382,.5,.618,.786,1].forEach(f=>ln.push({a:A.i,b:e,p0:lv(f),c:f===0||f===1?'#787b86':'#5d6573',w:f===.618?1.5:1,d:f!==0&&f!==1?1:0,t:`${f} · ${fmt(lv(f))}`,tp:'end',up:1}));
+ ln.push({a:A.i,b:B.i,p0:A.p,p1:B.p,c:up?GRN:RED,w:1.5,d:1});
+ const zt=Math.max(lv(.5),lv(.786)),zb=Math.min(lv(.5),lv(.786));let inz=0;for(let i=B.i+1;i<n;i++){if(x.l[i]<=zt&&x.h[i]>=zb)inz=1;if(!inz)continue;
+  if(up&&x.c[i]>x.o[i]&&x.c[i]>lv(.5)&&x.l[i]<=lv(.5)){mk.push({i,p:x.l[i],up:1,t:'Dönüş AL',c:GRN});break}
+  if(!up&&x.c[i]<x.o[i]&&x.c[i]<lv(.5)&&x.h[i]>=lv(.5)){mk.push({i,p:x.h[i],up:0,t:'Dönüş SAT',c:RED});break}
+  if(up?x.c[i]<lv(1):x.c[i]>lv(1))break}
+ return{bx,ln,mk}}
+
+// 13) Order Block Zekası — hacim gücü ve test sayısıyla order block'lar
+function obiF(x,p){const n=x.c.length,{hs,ls}=pivList(x,p.len,p.len),vm=sma(x.v,50),obs=[];let hi=0,li=0,top=null,bot=null;
+ for(let i=0;i<n;i++){while(hi<hs.length&&hs[hi].c<=i){top={...hs[hi]};hi++}while(li<ls.length&&ls[li].c<=i){bot={...ls[li]};li++}
+  if(top&&!top.x&&x.c[i]>top.p){top.x=1;let j=i-1;while(j>top.i&&!(x.c[j]<x.o[j]))j--;for(let q=i-1;q>=top.i;q--){if(x.c[q]<x.o[q]&&x.l[q]<x.l[j])j=q}
+   let v=0;for(let q=j;q<=i;q++)v+=x.v[q]||0;obs.push({a:j,top:x.h[j],bot:x.l[j],up:1,v,t:0,m:null,brk:i})}
+  if(bot&&!bot.x&&x.c[i]<bot.p){bot.x=1;let j=i-1;while(j>bot.i&&!(x.c[j]>x.o[j]))j--;for(let q=i-1;q>=bot.i;q--){if(x.c[q]>x.o[q]&&x.h[q]>x.h[j])j=q}
+   let v=0;for(let q=j;q<=i;q++)v+=x.v[q]||0;obs.push({a:j,top:x.h[j],bot:x.l[j],up:0,v,t:0,m:null,brk:i})}}
+ obs.forEach(o=>{for(let j=o.brk+1;j<n;j++){if(o.up?x.l[j]<=o.top&&x.l[j-1]>o.top:x.h[j]>=o.bot&&x.h[j-1]<o.bot)o.t++;if(o.up?x.c[j]<o.bot:x.c[j]>o.top){o.m=j;break}}});
+ const live=obs.filter(o=>o.m==null&&o.t<=p.maxt),bx=[],mk=[];const sel=[...live.filter(o=>o.up).slice(-p.cnt),...live.filter(o=>!o.up).slice(-p.cnt)],tv=sel.reduce((s,o)=>s+o.v,0)||1;
+ sel.forEach(o=>{const pc=Math.round(o.v/tv*100);bx.push({a:o.a,b:null,top:o.top,bot:o.bot,c:o.up?'#1e88e5':'#e53935',o:.1+Math.min(.25,pc/250),t:`${o.up?'Boğa':'Ayı'} OB · %${pc}${o.t?' · '+o.t+' test':''}`})});
+ if(p.brk)obs.filter(o=>o.m!=null&&o.m>n-p.hist).slice(-4).forEach(o=>bx.push({a:o.a,b:o.m,top:o.top,bot:o.bot,c:'#787b86',o:.07}));
+ return{bx,mk}}
+
+const HI=[{k:'hist',t:'int',l:'Geriye dönük mum (işaretler)'}];
+const DEFS6=[
+ {id:'liqh',n:'Likidite Avcısı · Temiz Sinyaller',s:'Likidite Avcısı',cat:'trend',pane:0,special:'prim',full:1,p:{len:10,vf:false,vm:1.2,pools:true,np:4,hist:400},pl:[],f:liqhF,inp:[{k:'len',t:'int',l:'Salınım uzunluğu'},{k:'vf',t:'bool',l:'Hacim filtresi'},{k:'vm',t:'float',l:'Hacim çarpanı (ortalamanın kaç katı)'},{k:'pools',t:'bool',l:'Süpürülmemiş likidite seviyelerini göster'},{k:'np',t:'int',l:'Seviye sayısı (her yön)'},...HI]},
+ {id:'htfs',n:'HTF Süpürme + CISD Kurulumları',s:'HTF CISD',cat:'trend',pane:0,special:'prim',full:1,p:{htf:'240',win:12,lvl:true,hist:600},pl:[],f:htfsF,inp:[{k:'htf',t:'sel',l:'Üst zaman dilimi',o:HTFO},{k:'win',t:'int',l:'Süpürmeden sonra CISD için en fazla mum'},{k:'lvl',t:'bool',l:'Son HTF yüksek/düşük seviyeleri'},...HI]},
+ {id:'crt',n:'CRT Likidite (Mum Aralığı Teorisi)',s:'CRT',cat:'trend',pane:0,special:'prim',full:1,p:{htf:'240',live:false,hist:600},pl:[],f:crtF,inp:[{k:'htf',t:'sel',l:'Mum aralığı zaman dilimi',o:HTFO},{k:'live',t:'bool',l:'Kapanmamış mumu da değerlendir'},...HI]},
+ {id:'trap',n:'Boğa / Ayı Tuzağı Dedektörü',s:'Tuzak',cat:'trend',pane:0,special:'prim',full:1,p:{len:20,win:5,vf:true,hist:500},pl:[],f:trapF,inp:[{k:'len',t:'int',l:'Kırılım aralığı (mum)'},{k:'win',t:'int',l:'Geri dönüş için en fazla mum'},{k:'vf',t:'bool',l:'Kırılımda hacim onayı iste'},...HI]},
+ {id:'smct',n:'SMC Hedefleri (giriş · stop · TP1-2-3)',s:'SMC Hedef',cat:'trend',pane:0,special:'prim',full:1,p:{len:8,choch:false,rr:1,max:4,hist:500},pl:[],f:smctF,inp:[{k:'len',t:'int',l:'Yapı uzunluğu'},{k:'choch',t:'bool',l:'Yalnızca CHoCH (dönüş) sinyalleri'},{k:'rr',t:'float',l:'Risk katsayısı (TP aralığı)'},{k:'max',t:'int',l:'Gösterilecek son kurulum sayısı'},...HI]},
+ {id:'rsmc',n:'RSI + SMC Sinyalleri',s:'RSI+SMC',cat:'osc',pane:1,special:'prim',full:1,p:{len:14,ob:70,os:30,sl:5,win:15,hist:500},lv:[70,30],pl:[{k:'v',c:'#7e57c2',n:'RSI'}],f:rsmcF,inp:[{k:'len',t:'int',l:'RSI uzunluğu'},{k:'ob',t:'int',l:'Aşırı alım'},{k:'os',t:'int',l:'Aşırı satım'},{k:'sl',t:'int',l:'Yapı (salınım) uzunluğu'},{k:'win',t:'int',l:'RSI uç değerinden sonra en fazla mum'},...HI]},
+ {id:'harm',n:'Otomatik Harmonik Formasyonlar (Gartley, Bat, Butterfly, Crab)',s:'Harmonik',cat:'trend',pane:0,special:'prim',full:1,p:{len:5,tol:8,tgt:true,hGartley:true,hBat:true,hButterfly:true,hCrab:true,hist:1500},pl:[],f:harmF,inp:[{k:'len',t:'int',l:'Salınım uzunluğu'},{k:'tol',t:'float',l:'Oran toleransı (%)'},{k:'tgt',t:'bool',l:'Hedefleri göster (0.382 / 0.618 AD)'},{g:'Formasyonlar'},{k:'hGartley',t:'bool',l:'Gartley'},{k:'hBat',t:'bool',l:'Bat (Yarasa)'},{k:'hButterfly',t:'bool',l:'Butterfly (Kelebek)'},{k:'hCrab',t:'bool',l:'Crab (Yengeç)'},...HI]},
+ {id:'lvlr',n:'Seviye Radarı (çok dokunuşlu destek/direnç)',s:'Seviye Radarı',cat:'trend',pane:0,special:'prim',full:1,p:{len:5,look:500,tol:.5,min:2,cnt:4},pl:[],f:lvlrF,inp:[{k:'len',t:'int',l:'Salınım uzunluğu'},{k:'look',t:'int',l:'Geriye bakış (mum)'},{k:'tol',t:'float',l:'Birleştirme mesafesi (ATR ×)'},{k:'min',t:'int',l:'En az dokunuş'},{k:'cnt',t:'int',l:'Gösterilecek seviye (her yön)'}]},
+ {id:'kal',n:'Kalman SuperTrend',s:'Kalman ST',cat:'trend',pane:0,special:'prim',full:1,p:{q:10,r:300,atr:10,mult:2.5,fill:true,sig:true,hist:500},pl:[{k:'k',c:'#ab47bc',n:'Kalman'},{k:'up',c:GRN,gap:1,w:2,n:'Yükseliş'},{k:'dn',c:RED,gap:1,w:2,n:'Düşüş'}],f:kalF,inp:[{k:'q',t:'float',l:'Süreç gürültüsü (hız)'},{k:'r',t:'float',l:'Ölçüm gürültüsü (yumuşaklık)'},{k:'atr',t:'int',l:'ATR periyodu'},{k:'mult',t:'float',l:'ATR çarpanı'},{k:'fill',t:'bool',l:'Dolgu'},sigInp,...HI]},
+ {id:'mtfr',n:'Çoklu Zaman Dilimi Trend Şeridi + Geri Çekilme',s:'MTF Şerit',cat:'trend',pane:0,special:'prim',full:1,p:{fast:21,slow:55,m2:4,m3:16,sig:true,hist:500},pl:[{k:'f',c:GRN,w:2,n:'Hızlı'},{k:'s',c:GRN,n:'Yavaş'},{k:'f3',c:'rgba(120,123,134,.6)',n:'Üst ZD hızlı'},{k:'s3',c:'rgba(120,123,134,.35)',n:'Üst ZD yavaş'}],f:mtfrF,inp:[{k:'fast',t:'int',l:'Hızlı EMA'},{k:'slow',t:'int',l:'Yavaş EMA'},{k:'m2',t:'int',l:'2. zaman dilimi çarpanı'},{k:'m3',t:'int',l:'3. zaman dilimi çarpanı'},{k:'sig',t:'bool',l:'Geri çekilme sinyalleri'},...HI]},
+ {id:'lzm',n:'Likidite ve Bölge Ustası (arz/talep + EQH/EQL)',s:'Bölge Ustası',cat:'trend',pane:0,special:'prim',full:1,p:{imp:1.6,nz:4,mit:false,eq:true,hist:400},pl:[],f:lzmF,inp:[{k:'imp',t:'float',l:'İtki mumu (ATR ×)'},{k:'nz',t:'int',l:'Bölge sayısı (her yön)'},{k:'mit',t:'bool',l:'Kırılmış bölgeleri de göster'},{k:'eq',t:'bool',l:'Eşit tepe/dip likidite havuzları'},{k:'hist',t:'int',l:'Likidite havuzları için geriye bakış'}]},
+ {id:'fibz',n:'Fibonacci Geri Çekilme ve Dönüş Bölgeleri',s:'Fib Bölge',cat:'trend',pane:0,special:'prim',full:1,p:{len:20},pl:[],f:fibzF,inp:[{k:'len',t:'int',l:'Salınım uzunluğu'}]},
+ {id:'obi',n:'Order Block Zekası (hacim gücü + test sayısı)',s:'OB Zekası',cat:'trend',pane:0,special:'prim',full:1,p:{len:10,cnt:3,maxt:3,brk:false,hist:300},pl:[],f:obiF,inp:[{k:'len',t:'int',l:'Yapı uzunluğu'},{k:'cnt',t:'int',l:'Order block sayısı (her yön)'},{k:'maxt',t:'int',l:'En fazla test (sonra gizle)'},{k:'brk',t:'bool',l:'Kırılmış blokları göster'},{k:'hist',t:'int',l:'Kırılmış bloklar için geriye bakış'}]},
+];
+
+DEFS.push(...DEFS2,...DEFS3,...DEFS4,...DEFS5,...DEFS6);
 const DEF=Object.fromEntries(DEFS.map(d=>[d.id,d]));
 // ================= kendi göstergen (güvenli Worker içinde çalışır) + profil =================
 const MY_TPL=`// Örnek: iki ortalama ve kesişim işaretleri
@@ -3721,9 +3879,9 @@ addEventListener('resize',()=>{if($('#tourc').classList.contains('show')){tourI-
 // ================= v7: zengin gösterge / sembol / ayar arayüzleri =================
 const CATC={trend:'#2962ff',osc:'#ab47bc',vol:'#089981',vola:'#ff9800',fut:'#f7a600'};
 const ICATS=[['fav','Favoriler','star'],['rec','Son kullanılanlar','clock'],['pop','Popüler','hot'],['all','Tümü','list'],['trend','Trend','trend'],['osc','Osilatörler','sine'],['vol','Hacim','frvp'],['vola','Volatilite','channel'],['fut','Vadeli verileri','liq'],['strat','Stratejiler','play'],['my','Benim göstergelerim','fx'],['tpl','Şablonlarım','note']];
-const POPI=['rsi','macd','ema','ema4','sma','bb','stk','ces','chartp','bos','twin','vwap','st','ichi','stoch','srsi','smc','vrvp','kzp','liqmap','atr','adx','obv','wt','sqz','utbot','techr','cvd','fvg','psar'];
-const NEWI=new Set([...DEFS5.map(d=>d.id),'liqmap']);
-const DESC={ema4:'20, 50, 100 ve 200 periyotluk dört EMA tek göstergede. Trend hiyerarşisini ve dinamik destek/dirençleri bir bakışta gösterir.',bos:"Yalnızca piyasa yapısı: BOS (yapı kırılımı) ve CHoCH (karakter değişimi) etiketleri. SMC'nin sade hâli.",ces:'ATR tabanlı iz süren stop. Fiyat stopu kırınca yön değişir, AL/SAT etiketi çıkar; geriye dönük test sonucu lejantta.',fayt:'Ağırlıklı ortalama etrafında sapma bantları; banttan içeri dönüşlerde sinyal verir (orijinal koda benzer mantıkla yeniden yazıldı).',fgt:'Son mumlara oturtulan regresyon trendini geleceğe uzatır ve sapma kanalı çizer (benzer mantıkla yeniden yazıldı).',salma:'RedK SALMA: çift yumuşatılmış ağırlıklı ortalama. Gürültüyü atar, yön değişince renk değiştirir.',rsib:"RSI'ın 70/30 seviyesine ulaşması için fiyatın gitmesi gereken seviyeleri grafik üstünde bant olarak çizer.",rsipb:'Fiyatın RSI bantları içindeki konumu (0 = alt bant, 1 = üst bant).',rsibw:'RSI bantları arasındaki genişlik (%). Daralma, sert hareket öncesi sıkışmaya işaret eder.',rsic:'RSI değerini mum olarak çizer: açılış önceki RSI, kapanış güncel RSI.',stk:"Kıvanç Özbilgiç'in SuperTrend'i: ATR tabanlı trend çizgisi, yön değişiminde AL/SAT etiketi ve geriye dönük test sonucu.",swsr:'Swing tepe ve diplerinden yatay destek/direnç seviyeleri çizer; kırılınca isteğe göre gizler.',tlbt:"Kırılımlı trend çizgileri; her kırılımda ATR'ye göre hedef ve stop seviyesi çizer.",twin:'İki farklı hızdaki aralık filtresinin ortalaması. Gürültüsüz trend çizgisi ve AL/SAT sinyalleri.',wtc:'WaveTrend osilatörü; WT1/WT2 kesişimlerini noktalarla işaretler.',chartp:'İkili tepe/dip, OBO/TOBO, üçgen, kama ve kanal formasyonlarını pivotlardan otomatik bulur ve çizer.',bbs:'Fiyat alt banttan yukarı kesince AL, üst banttan aşağı kesince SAT. İşlem sayısı, kazanma oranı, net kâr ve maks. düşüş lejantta.',bbvp:'Boğa/ayı gücü sıfırı keserken hacim yüksekse işlem açar, ATR tabanlı kâr al uygular (benzer mantıkla yeniden yazıldı).',vegas:'Volatiliteye göre çarpanı uyarlanan SuperTrend stratejisi (benzer mantıkla yeniden yazıldı).',rsis:'RSI aşırı satımdan yukarı çıkınca AL, aşırı alımdan aşağı inince SAT; geriye dönük test sonucuyla.',macds:'MACD histogramı sıfırı yukarı kesince AL, aşağı kesince SAT; geriye dönük test sonucuyla.',maxs:'Hızlı ortalama yavaşı yukarı kesince AL, aşağı kesince SAT; ortalama türü seçilebilir.',sma:'Belirli sayıda mumun basit ortalaması. Trend yönünü ve dinamik destek/direnci gösterir.',ema:'Son fiyatlara daha fazla ağırlık veren hareketli ortalama. Trendi SMA\'dan daha hızlı yakalar.',
+const POPI=['liqh','htfs','smct','harm','lvlr','kal','mtfr','lzm','trap','rsmc','crt','fibz','obi','rsi','macd','ema','ema4','sma','bb','stk','ces','chartp','bos','twin','vwap','st','ichi','stoch','srsi','smc','vrvp','kzp','liqmap','atr','adx','obv','wt','sqz','utbot','techr','cvd','fvg','psar'];
+const NEWI=new Set([...DEFS6.map(d=>d.id)]);
+const DESC={liqh:'Salınım tepe/diplerinin üstüne-altına iğne atıp geri kapanan mumları yakalar (likidite süpürmesi). Süpürülmemiş likidite seviyelerini de gösterir.',htfs:'Üst zaman dilimi mumunun yükseği/düşüğü süpürüldükten sonra teslimat yönü değişince (CISD) sinyal verir.',crt:'Mum Aralığı Teorisi: ikinci HTF mumu ilkinin bir ucunu süpürüp aralığın içine kapanırsa, karşı uç hedef olarak çizilir.',trap:'Aralık kırılımı sonrası fiyat birkaç mum içinde geri dönerse boğa veya ayı tuzağı olarak işaretler.',smct:'BOS/CHoCH kırılımlarında giriş, stop ve risk katlarına göre TP1-TP2-TP3 hedeflerini çizer; ulaşılan hedefe ✓ koyar.',rsmc:'RSI aşırı bölgeden döndükten sonra gelen yapı kırılımında AL/SAT sinyali verir.',harm:'Gartley, Bat, Butterfly ve Crab formasyonlarını Fibonacci oranlarıyla otomatik bulur, XABCD noktalarını ve hedefleri çizer.',lvlr:'Birden çok kez dokunulmuş salınım seviyelerini öbekler; fiyata en yakın güçlü destek ve dirençleri dokunuş sayısıyla gösterir.',kal:'Kalman filtresiyle yumuşatılmış fiyat üzerine kurulan SuperTrend; daha az sahte dönüş.',mtfr:"Üç farklı zaman dilimindeki EMA trendini tek şeritte birleştirir; hepsi aynı yöndeyken hızlı EMA'ya geri çekilmeleri işaretler.",lzm:'İtki mumundan önceki taban mumlarından arz/talep bölgeleri ve eşit tepe/dip likidite havuzları.',fibz:'Son salınıma otomatik Fibonacci; 0.5-0.618 altın bölge ve bölgeden dönüş sinyali.',obi:"Order block'ları hacim payı (%) ve kaç kez test edildiğiyle gösterir; çok test edilen bloklar gizlenir.",ema4:'20, 50, 100 ve 200 periyotluk dört EMA tek göstergede. Trend hiyerarşisini ve dinamik destek/dirençleri bir bakışta gösterir.',bos:"Yalnızca piyasa yapısı: BOS (yapı kırılımı) ve CHoCH (karakter değişimi) etiketleri. SMC'nin sade hâli.",ces:'ATR tabanlı iz süren stop. Fiyat stopu kırınca yön değişir, AL/SAT etiketi çıkar; geriye dönük test sonucu lejantta.',fayt:'Ağırlıklı ortalama etrafında sapma bantları; banttan içeri dönüşlerde sinyal verir (orijinal koda benzer mantıkla yeniden yazıldı).',fgt:'Son mumlara oturtulan regresyon trendini geleceğe uzatır ve sapma kanalı çizer (benzer mantıkla yeniden yazıldı).',salma:'RedK SALMA: çift yumuşatılmış ağırlıklı ortalama. Gürültüyü atar, yön değişince renk değiştirir.',rsib:"RSI'ın 70/30 seviyesine ulaşması için fiyatın gitmesi gereken seviyeleri grafik üstünde bant olarak çizer.",rsipb:'Fiyatın RSI bantları içindeki konumu (0 = alt bant, 1 = üst bant).',rsibw:'RSI bantları arasındaki genişlik (%). Daralma, sert hareket öncesi sıkışmaya işaret eder.',rsic:'RSI değerini mum olarak çizer: açılış önceki RSI, kapanış güncel RSI.',stk:"Kıvanç Özbilgiç'in SuperTrend'i: ATR tabanlı trend çizgisi, yön değişiminde AL/SAT etiketi ve geriye dönük test sonucu.",swsr:'Swing tepe ve diplerinden yatay destek/direnç seviyeleri çizer; kırılınca isteğe göre gizler.',tlbt:"Kırılımlı trend çizgileri; her kırılımda ATR'ye göre hedef ve stop seviyesi çizer.",twin:'İki farklı hızdaki aralık filtresinin ortalaması. Gürültüsüz trend çizgisi ve AL/SAT sinyalleri.',wtc:'WaveTrend osilatörü; WT1/WT2 kesişimlerini noktalarla işaretler.',chartp:'İkili tepe/dip, OBO/TOBO, üçgen, kama ve kanal formasyonlarını pivotlardan otomatik bulur ve çizer.',bbs:'Fiyat alt banttan yukarı kesince AL, üst banttan aşağı kesince SAT. İşlem sayısı, kazanma oranı, net kâr ve maks. düşüş lejantta.',bbvp:'Boğa/ayı gücü sıfırı keserken hacim yüksekse işlem açar, ATR tabanlı kâr al uygular (benzer mantıkla yeniden yazıldı).',vegas:'Volatiliteye göre çarpanı uyarlanan SuperTrend stratejisi (benzer mantıkla yeniden yazıldı).',rsis:'RSI aşırı satımdan yukarı çıkınca AL, aşırı alımdan aşağı inince SAT; geriye dönük test sonucuyla.',macds:'MACD histogramı sıfırı yukarı kesince AL, aşağı kesince SAT; geriye dönük test sonucuyla.',maxs:'Hızlı ortalama yavaşı yukarı kesince AL, aşağı kesince SAT; ortalama türü seçilebilir.',sma:'Belirli sayıda mumun basit ortalaması. Trend yönünü ve dinamik destek/direnci gösterir.',ema:'Son fiyatlara daha fazla ağırlık veren hareketli ortalama. Trendi SMA\'dan daha hızlı yakalar.',
  wma:'Doğrusal ağırlıklı ortalama; yeni mumlar daha etkili.',hma:'Gecikmesi çok düşük, yumuşak Hull ortalaması.',vwma:'Hacimle ağırlıklandırılmış ortalama.',bb:'Ortalama ± standart sapma bantları. Volatilite daralması ve aşırı uzamaları gösterir.',
  kc:'ATR tabanlı kanal; trend ve kırılım takibi için.',dc:'Belirli dönemin en yüksek ve en düşük seviyeleri.',ichi:'Trend, momentum ve destek/direnci tek bakışta veren Ichimoku bulutu.',psar:'Trend yönünde ilerleyen iz süren stop noktaları.',
  st:'ATR tabanlı trend takip çizgisi; renk değişimi yön değişimini gösterir.',vwap:'Günlük hacim ağırlıklı ortalama fiyat; kurumsal referans seviyesi.',piv:'Önceki günün yüksek/düşük/kapanışına göre destek ve direnç seviyeleri.',vol:'Her mumun işlem hacmi.',
@@ -3740,6 +3898,7 @@ const DESC={ema4:'20, 50, 100 ve 200 periyotluk dört EMA tek göstergede. Trend
  ckstop:'Chande Kroll iz süren stop seviyeleri.',bbtrend:'Bollinger bantlarından türetilen trend gücü.',chopz:'Trendin yatay mı yönlü mü olduğunu renklerle gösterir.',twap:'Zaman ağırlıklı ortalama fiyat.',zlema:'Gecikmesi azaltılmış EMA.',
  vidya:'Volatiliteye göre hızlanan uyarlanabilir ortalama.',t3:'Tillson T3: çok yumuşak, düşük gecikmeli ortalama.',rvol:'Hacmin kendi ortalamasına oranı; olağandışı hacmi yakalar.',tbr:'Taker alıcı/satıcı hacim oranı.',
  updv:'Alıcı ve satıcı hacmini ayrı sütunlarda gösterir.',pvo:'Hacim için MACD benzeri osilatör.',wcci:'Woodies CCI ve turbo CCI.',lrs:'Doğrusal regresyon eğimi; trendin hızını ölçer.',tsit:'Fiyat ile zaman arasındaki korelasyon; trend gücü.'};
+try{window.__I18N&&window.__I18N.add&&window.__I18N.add({"Likidite Avcısı · Temiz Sinyaller": "Liquidity Hunter · Clean Signals", "HTF Süpürme + CISD Kurulumları": "HTF Sweep + CISD Setups", "CRT Likidite (Mum Aralığı Teorisi)": "CRT Liquidity (Candle Range Theory)", "Boğa / Ayı Tuzağı Dedektörü": "Bull / Bear Trap Detector", "SMC Hedefleri (giriş · stop · TP1-2-3)": "SMC Targets (entry · stop · TP1-2-3)", "RSI + SMC Sinyalleri": "RSI + SMC Signals", "Otomatik Harmonik Formasyonlar (Gartley, Bat, Butterfly, Crab)": "Auto Harmonic Patterns (Gartley, Bat, Butterfly, Crab)", "Seviye Radarı (çok dokunuşlu destek/direnç)": "Level Radar (multi-touch S/R)", "Kalman SuperTrend": "Kalman SuperTrend", "Çoklu Zaman Dilimi Trend Şeridi + Geri Çekilme": "Multi-Timeframe Trend Ribbon + Pullback", "Likidite ve Bölge Ustası (arz/talep + EQH/EQL)": "Liquidity & Zone Master (supply/demand + EQH/EQL)", "Fibonacci Geri Çekilme ve Dönüş Bölgeleri": "Fibonacci Pullback & Reversal Zones", "Order Block Zekası (hacim gücü + test sayısı)": "Order Block Intelligence (volume strength + tests)", "Altın bölge": "Golden zone", "Süpürme": "Sweep", "Boğa tuzağı": "Bull trap", "Ayı tuzağı": "Bear trap", "Talep": "Demand", "Arz": "Supply", "Giriş": "Entry", "Hedef": "Target"})}catch(_){}
 const descOf=d=>DESC[d.id]||`${CATS[d.cat]||'Gösterge'} · ${d.pane?'ayrı panelde':'grafik üstünde'} çizilir${d.inp||Object.keys(d.p).length?' · ayarlanabilir':''}.`;
 const badge=(d,cls='')=>`<span class="ib2 ${cls}" style="--ic:${CATC[d.cat]||'#787b86'}">${esc((d.s||d.id).replace(/[^A-Za-zÇĞİÖŞÜçğıöşü0-9%]/g,'').slice(0,4).toUpperCase())}</span>`;
 S.indRec=ls.get('indRec',[]);let iSel=0,iList=[];
