@@ -2563,21 +2563,27 @@ async function loadSymbols(){
 }
 async function loadChart(){if(S.side==='book')setTimeout(bookStart,0);
  const key=S.key,tf=S.tf,{m,s}=mk(key);
- if(S.replay)exitReplay(true);
+ const carry=S.rpCarry&&S.replay&&S.rpCarry.key===key?S.rpCarry:null;S.rpCarry=null;if(S.replay&&!carry)exitReplay(true);if(carry){S.replay.play=false;clearInterval(rTimer)}
  S.noMore=false;S.prec=precOf(key);S.hover=null;
  mainS.applyOptions({priceFormat:pf()});
  for(const u in R)if(R[u].def.pane===0)for(const k in R[u].series)if(!R[u].def.pl.find(p=>p.k===k).scale)R[u].series[k].applyOptions({priceFormat:pf()});
  $('#symTxt').textContent=lbl(key);$('#symAv').innerHTML=avatar(key);markTf();loadDraws();setStatus(0,'yükleniyor');
- let j;try{j=await fetchK(key,tf,m==='F'?1500:1000);if(!j.length)throw 0}
+ let j,det=false;try{if(carry){const o=await rpFetch(key,tf,carry.T);j=o.j;det=o.det}else j=await fetchK(key,tf,m==='F'?1500:1000);if(!j.length)throw 0}
  catch(e){if(key===S.key&&tf===S.tf){setStatus(0,'bağlantı hatası');toast('Veri alınamadı',`${exOf(key)} verisine ulaşılamadı. İnternet bağlantınızı kontrol edin; sorun sürerse başka bir borsadaki aynı pariteyi deneyin.`,'',12000)}return}
  if(key!==S.key||tf!==S.tf)return;
- S.full=j;S.data=S.full;S.refP=S.full.at(-1)?.close||1;
+ S.full=j;S.data=S.full;S.refP=S.full.at(-1)?.close||1;S.rpDet=false;
+ if(carry&&S.replay){const sec=TFSEC[tf]||60;let i=-1;for(let k=0;k<j.length;k++){if(j[k].time+sec<=carry.T)i=k;else break}i=Math.max(Math.min(30,j.length-2),Math.min(j.length-2,i));S.replay.i=i;S.replay.i0=i;S.replay.speed=carry.speed||S.replay.speed;S.rpDet=det;S.data=S.full.slice(0,i+1)}
  if(S.ctype==='base')mkMain();else mainS.setData(mainData());
  computeAll(true);updVis();refreshAlarmLines();dmLines();if(S.side==='trade')renderTrade();if(S.set.wm)main.applyOptions({watermark:{text:wmText()}});
  const n=S.data.length;
  if(S.pendingRange){applyRange(S.pendingRange);S.pendingRange=null}else main.timeScale().setVisibleLogicalRange({from:n-150,to:n+12});
+ if(carry&&S.replay){renderRbar();main.timeScale().scrollToPosition(8,false)}
  legend();dirty();openKline();renderWl();renderDet();loadExtra();loadPerf();renderNote();loadCmp();
 }
+async function rpFetch(key,tf,T){const sec=TFSEC[tf]||60;let j=await fetchK(key,tf,1500);let p=0;
+ while(j.length&&j[0].time>T-150*sec&&p<6){const o=(await fetchK(key,tf,1000,j[0].time)).filter(c=>c.time<j[0].time);if(!o.length)break;j=o.concat(j);p++}
+ if(j.length&&j[0].time<=T-30*sec)return{j,det:false};
+ const endT=Math.min(Math.floor(Date.now()/1000),T+700*sec);return{j:await fetchK(key,tf,1400,endT),det:true}}
 async function loadMore(){
  S.loadingMore=true;const key=S.key,tf=S.tf,{m,s}=mk(key),first=S.full[0].time*1000;
  try{const j=(await fetchK(key,tf,1000,first/1000)).filter(c=>c.time<first/1000);
@@ -2601,7 +2607,7 @@ function openKline(){
   if(S.hover==null&&!isNew)legendSoon();if(isNew)legend()};
  ws.onclose=()=>{setStatus(0,'yeniden bağlanıyor');setTimeout(()=>{if(S.kws===ws)openKline()},2500)};
 }
-function onKc(key,c){const f=S.full,last=f.at(-1);let isNew=false;if(last&&last.time===c.time)f[f.length-1]=c;else if(!last||c.time>last.time){f.push(c);isNew=true}else return;
+function onKc(key,c){if(S.replay&&S.rpDet)return;const f=S.full,last=f.at(-1);let isNew=false;if(last&&last.time===c.time)f[f.length-1]=c;else if(!last||c.time>last.time){f.push(c);isNew=true}else return;
  const t=S.tick[key];if(t){t.c=c.close;if(t.o)t.p=(t.c-t.o)/t.o*100;t.h=Math.max(t.h||c.high,c.high);t.l=Math.min(t.l||c.low,c.low)}else S.tick[key]=tick2(c.close,c.open,c.high,c.low,0);wlSoon();
  checkAlarm(key,c.close);if(S.replay)return;if(S.ctype==='ha')mainS.setData(mainData());else mainS.update(mainData().at(-1));
  if(isNew){computeAll(true);dirty()}else computeSoon();if(S.hover==null&&!isNew)legendSoon();if(isNew)legend()}
@@ -2725,7 +2731,7 @@ function toast(t,msg,cls='',ms=6000){const el=document.createElement('div');el.c
 // ---------------- zaman dilimi, tip ----------------
 function renderTfFav(){$('#tfFav').innerHTML=S.fav.map(t=>`<button class="tfb" data-tf="${t}" title="${esc(TFS.find(x=>x[0]===t)?.[2])}">${esc(TFS.find(x=>x[0]===t)?.[1])}</button>`).join('');markTf()}
 function markTf(){$$('[data-tf]').forEach(b=>b.classList.toggle('on',b.dataset.tf===S.tf));const inFav=S.fav.includes(S.tf);$('#tfMore').innerHTML=(inFav?'':`<span style="color:var(--ac);font-weight:500">${esc(TFS.find(x=>x[0]===S.tf)?.[1])}</span>`)+ic('chev')}
-function setTf(tf){S.tf=tf;ls.set('tf',tf);markTf();loadChart()}
+function setTf(tf){if(S.replay&&tf!==S.tf){const r=S.replay,c=S.full[r.i];if(c){clearInterval(rTimer);S.rpCarry={T:c.time+(TFSEC[S.tf]||60),speed:r.speed,key:S.key}}}S.tf=tf;ls.set('tf',tf);markTf();loadChart()}
 $('#tfFav').addEventListener('click',e=>{const b=e.target.closest('[data-tf]');if(b)setTf(b.dataset.tf)});
 function tfFavToggle(tf){const on=!S.fav.includes(tf);if(!on&&S.fav.length<=1){toast('En az bir dilim kalmalı','Üst çubukta en az bir zaman dilimi bulunmalı.','',3000);return true}S.fav=on?[...S.fav,tf].sort((a,b)=>TFSEC[a]-TFSEC[b]):S.fav.filter(x=>x!==tf);ls.set('fav',S.fav);renderTfFav();return on}
 $('#tfMore').dataset.pop=1;$('#tfMore').onclick=e=>openPop(e.currentTarget,[{h:'Zaman dilimi (★ = üst çubukta)'},...TFS.map(t=>({t:t[2],on:t[0]===S.tf,star:S.fav.includes(t[0]),sf:()=>tfFavToggle(t[0]),f:()=>setTf(t[0])})),{h:'Üst çubuk'},{t:'Bu dilimi üst çubuğa ekle/çıkar',f:()=>{S.fav=S.fav.includes(S.tf)?S.fav.filter(x=>x!==S.tf):[...S.fav,S.tf].sort((a,b)=>TFSEC[a]-TFSEC[b]);ls.set('fav',S.fav);renderTfFav()}}]);
@@ -3398,7 +3404,7 @@ function rStep(){const r=S.replay;if(!r)return;if(r.i>=S.full.length-1){rPause()
 function rBack(){const r=S.replay;if(!r||r.i<=31)return;rPause();r.i--;S.data.pop();mainS.setData(mainData());computeAll(true);legend();renderRbar()}
 function rPlay(){const r=S.replay;r.play=true;clearInterval(rTimer);rTimer=setInterval(rStep,1000/r.speed);renderRbar()}
 function rPause(){if(!S.replay)return;S.replay.play=false;clearInterval(rTimer);renderRbar()}
-function exitReplay(silent){clearInterval(rTimer);try{if(S.replay)rpDemoOut()}catch(e){console.error(e)}S.replay=null;try{dmAfter()}catch(e){}S.data=S.full;rbar.classList.remove('show');$('#replayBtn').classList.remove('on');mainEl.classList.remove('rp');if(silent)return;mainS.setData(mainData());computeAll(true);legend();main.timeScale().scrollToRealTime();dirty()}
+function exitReplay(silent){clearInterval(rTimer);if(S.rpDet&&!silent){try{if(S.replay)rpDemoOut()}catch(e){}S.replay=null;S.rpDet=false;rbar.classList.remove('show');$('#replayBtn').classList.remove('on');mainEl.classList.remove('rp');loadChart();return}S.rpDet=false;try{if(S.replay)rpDemoOut()}catch(e){console.error(e)}S.replay=null;try{dmAfter()}catch(e){}S.data=S.full;rbar.classList.remove('show');$('#replayBtn').classList.remove('on');mainEl.classList.remove('rp');if(silent)return;mainS.setData(mainData());computeAll(true);legend();main.timeScale().scrollToRealTime();dirty()}
 function renderRbar(){const r=S.replay;if(!r){rbar.classList.remove('show');return}const c=S.full[r.i],n=S.full.length,pg=Math.round((r.i+1)/n*100);
  rbar.innerHTML=`<span class="rl">${ic('replay')}</span><button data-r="bk" title="Geri (1 mum) · basılı tut: hızlı geri · Shift+←">${ic('back')}</button><button data-r="pp" class="play" title="${r.play?'Duraklat':'Oynat'} · Boşluk">${ic(r.play?'pause':'play')}</button><button data-r="st" title="İleri (1 mum) · basılı tut: hızlı ileri · Shift+→">${ic('next')}</button>
  <button data-r="sp" class="spd" title="Oynatma hızı">${String(r.speed).replace('.',',')}x</button><span class="rt">${esc(fmtTime(c.time))}<br><small style="color:#9fb0d6;font-weight:500">${n-1-r.i} mum ileride</small></span><button data-r="jump" title="Yeni başlangıç noktası seç">${ic('cross')}</button><button data-r="x" title="Tekrar oynatmadan çık, canlı grafiğe dön">${ic('x')}</button><div id="rprog"><i style="width:${pg}%"></i></div>`;rbar.classList.add('show');
