@@ -2580,10 +2580,10 @@ async function loadChart(){if(S.side==='book')setTimeout(bookStart,0);
  if(carry&&S.replay){renderRbar();main.timeScale().scrollToPosition(8,false)}
  legend();dirty();openKline();renderWl();renderDet();loadExtra();loadPerf();renderNote();loadCmp();
 }
-async function rpFetch(key,tf,T){const sec=TFSEC[tf]||60;let j=await fetchK(key,tf,1500);let p=0;
- while(j.length&&j[0].time>T-150*sec&&p<6){const o=(await fetchK(key,tf,1000,j[0].time)).filter(c=>c.time<j[0].time);if(!o.length)break;j=o.concat(j);p++}
- if(j.length&&j[0].time<=T-30*sec)return{j,det:false};
- const endT=Math.min(Math.floor(Date.now()/1000),T+700*sec);return{j:await fetchK(key,tf,1400,endT),det:true}}
+const RPC={};
+async function rpFetch(key,tf,T){const sec=TFSEC[tf]||60,now=Math.floor(Date.now()/1000),ck=key+'|'+tf,c=RPC[ck];
+ if(c&&c.j.length&&c.j[0].time<=T-60*sec&&(c.det?c.j.at(-1).time>=T+60*sec:Date.now()-c.at<300000))return c;
+ const live=T+600*sec>=now,j=await fetchK(key,tf,1200,live?undefined:T+600*sec),o={j,det:!live,at:Date.now()};if(j.length)RPC[ck]=o;return o}
 async function loadMore(){
  S.loadingMore=true;const key=S.key,tf=S.tf,{m,s}=mk(key),first=S.full[0].time*1000;
  try{const j=(await fetchK(key,tf,1000,first/1000)).filter(c=>c.time<first/1000);
