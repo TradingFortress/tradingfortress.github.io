@@ -3652,13 +3652,14 @@ function mcWall(){const w=$('#wall');if(!w)return;const on=w.classList.contains(
  document.querySelectorAll('.mcw').forEach(x=>{x.classList.toggle('on',on);x.style.setProperty('--wd',w.style.getPropertyValue('--wd'));x.style.setProperty('--wb',w.style.getPropertyValue('--wb'));x.firstElementChild.style.cssText=on?src.style.cssText:''})}
 
 // yan grafiklere ana grafiğin göstergeleri
-function mcIndOk(inst){const d=DEF[inst.id];return d&&!d.special&&d.cat!=='fut'&&d.pl&&d.pl.length&&inst.id!=='vol'&&inst.id!=='vpane'&&inst.v!==false&&inst.hide!==true}
-function mcInds(m){(m.ind||[]).forEach(o=>{for(const k in o.s){try{m.chart.removeSeries(o.s[k])}catch(e){}}});m.ind=[];
+function mcIndOk(inst){const d=DEF[inst.id];return d&&(!d.special||d.special==='prim')&&d.cat!=='fut'&&d.pl&&(d.pl.length||d.special==='prim')&&inst.id!=='vol'&&inst.id!=='vpane'&&inst.v!==false&&inst.hide!==true}
+function mcInds(m){(m.ind||[]).forEach(o=>{for(const k in o.s){try{m.chart.removeSeries(o.s[k])}catch(e){}}if(o.mkS)try{m.chart.removeSeries(o.mkS)}catch(e){}});m.ind=[];
  const L=S.inds.filter(mcIndOk);let band=0;const B=.17,VT=.86;
  L.forEach(inst=>{const def=DEF[inst.id],o={inst,def,s:{}};let sid=null;
   if(def.pane===1){if(band>=3)return;sid='p'+inst.u;o.band=band++}
   def.pl.forEach(pl=>{const q=sid?{...pl,scale:sid}:pl;try{const s=addPlot(m.chart,q,inst,def);if(!sid&&!def.big&&!pl.scale)s.applyOptions({priceFormat:mcPf(m)});o.s[pl.k]=s}catch(e){}});
   if(sid)try{m.chart.priceScale(sid).applyOptions({scaleMargins:{top:VT-(o.band+1)*B+.015,bottom:1-VT+o.band*B+.015}})}catch(e){}
+  if(def.special==='prim'&&!sid)try{o.mkS=m.chart.addLineSeries({color:'rgba(0,0,0,0)',lineWidth:1,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false,priceFormat:mcPf(m)})}catch(e){}
   if(def.pl.some(pl=>pl.scale==='vol'))try{m.chart.priceScale('vol').applyOptions({scaleMargins:{top:.8,bottom:0}})}catch(e){}
   const lvs=inst.lv||(def.lv||[]).map(v=>({v,c:'#787b86',on:true}));if(lvs.length){const s=o.s[def.pl[def.pl.length-1].k];if(s)lvs.filter(l=>l.on!==false&&isFinite(+l.v)).forEach(l=>{try{s.createPriceLine({price:+l.v,color:l.c||'#787b86',lineStyle:2,lineWidth:1,axisLabelVisible:false})}catch(e){}})}
   m.ind.push(o)});
@@ -3669,7 +3670,9 @@ function mcIndCalc(m){const d=m.data;if(!d.length||!m.ind||!m.ind.length)return;
   o.def.pl.forEach(pl=>{const s=o.s[pl.k],arr=out[pl.k];if(!s||!arr)return;const off=pl.off?pl.off(o.inst.p):0,cols=pl.t==='hist'&&o.inst.c?.[pl.k]?null:out[pl.k+'C'],pts=[];
    if(pl.t==='ohlc'){arr.forEach((v,i)=>{if(v&&i+off>=0){const q={time:T(i+off),open:v[0],high:v[1],low:v[2],close:v[3]};if(v[4]){q.color=v[4];q.wickColor=v[4];q.borderColor=v[4]}pts.push(q)}})}
    else{let started=false;for(let i=0;i<arr.length;i++){const j=i+off;if(j<0)continue;const v=arr[i];if(v==null||!isFinite(v)){if(pl.gap&&started)pts.push({time:T(j)});continue}started=true;const p={time:T(j),value:v};if(cols&&cols[i])p.color=cols[i];pts.push(p)}}
-   try{s.setData(pts)}catch(e){}})})}
+   try{s.setData(pts)}catch(e){}});
+  if(o.mkS){try{o.mkS.setData(d.map(c=>({time:c.time,value:c.close})));const mk=(out.mk||[]).filter(q=>q.i>=0&&q.i<n).slice(-300).sort((a,b)=>a.i-b.i);
+   o.mkS.setMarkers(mk.map(q=>({time:T(q.i),position:q.up?'belowBar':'aboveBar',color:q.c||(q.up?GRN:RED),shape:q.pl?'circle':(q.up?'arrowUp':'arrowDown'),text:q.t||'',size:q.pl?0:1})))}catch(e){}}})}
 function closeMc(m){if(m.ws){m.ws.onclose=null;try{m.ws.close()}catch(e){}}try{m.chart.remove()}catch(e){}m.el.remove()}
 async function loadMc(m){const c={...S.mcs[m.i]},{m:mm,s:sy}=mk(c.key);m.el.querySelector('.ms').innerHTML=avatar(c.key,18)+esc(lbl(c.key));m.el.querySelector('.mt').value=c.tf;
  if(m.ws){m.ws.onclose=null;try{m.ws.close()}catch(e){}m.ws=null}
