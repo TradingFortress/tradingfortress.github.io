@@ -1112,18 +1112,60 @@ const REST={F:'https://fapi.binance.com/fapi/v1',S:'https://api.binance.com/api/
 const WSF=['wss://fstream.binance.com/market/ws/','wss://fstream.binance.com/ws/'];let wsFi=0;
 const WSB={get F(){return WSF[wsFi]},S:'wss://stream.binance.com:9443/ws/'};
 const WSD={F:'wss://fstream.binance.com/public/ws/',S:'wss://stream.binance.com:9443/ws/'};
-// ---- bölge engeli (ör. ABD): Binance ana adresleri erişilemezse herkese açık veri adresine geç ----
+// ---- bölge engeli (ör. ABD): Binance vadeli erişilemezse aynı vadeli özellikler OKX herkese açık verisiyle sürer; spot için Binance herkese açık veri adresi ----
 let GEO=false;const GEO_S='https://data-api.binance.vision/api/v3',GEO_WS='wss://data-stream.binance.vision/ws/';
-const geoTr=()=>document.documentElement.lang!=='en';
-const geoMsg=()=>geoTr()?['Bölgenizde Binance vadeli verisi yok','Binance bu bölgeden vadeli piyasa verisine erişimi engelliyor. Grafikler Binance spot verisiyle gösteriliyor; likidasyon akışı, likidasyon haritası, fonlama ve açık pozisyon verileri bu bölgede kullanılamaz.']:['Binance futures data unavailable in your region','Binance blocks futures market data from this region. Charts use Binance spot data; the liquidation feed, liquidation heatmap, funding and open interest are not available here.'];
-function geoUrl(u){if(u.startsWith('https://api.binance.com/api/v3'))return GEO_S+u.slice(30);const f=u.match(/^https:\/\/fapi\.binance\.com\/fapi\/v1\/(klines|ticker\/24hr|ticker\/price)(\?.*)?$/);return f?GEO_S+'/'+f[1]+(f[2]||''):null}
+function geoUrl(u){return u.startsWith('https://api.binance.com/api/v3')?GEO_S+u.slice(30):null}
+const OKXA='https://www.okx.com/api/v5',GXW='wss://ws.okx.com:8443/ws/v5/';
+const GX={inst:null,ct:{}};
+async function okJ(p){const r=await fetch(OKXA+p);if(!r.ok){const er=new Error(r.status);er.st=r.status;throw er}const j=await r.json();if(String(j.code)!=='0')throw new Error(j.msg||'okx');return j.data||[]}
+function gxInst(){if(!GX.inst)GX.inst=okJ('/public/instruments?instType=SWAP').then(d=>{d=d.filter(s=>s.state==='live'&&/-USDT-SWAP$/.test(s.instId));d.forEach(s=>{GX.ct[s.instId.split('-')[0]+'USDT']=+s.ctVal||1});return d}).catch(e=>{GX.inst=null;throw e});return GX.inst}
+const gxId=s=>String(s).replace(/USDT$/,'')+'-USDT-SWAP',gxCt=s=>GX.ct[s]||1;
+const GXTF={'1m':'1m','3m':'3m','5m':'5m','15m':'15m','30m':'30m','1h':'1H','2h':'2H','4h':'4H','6h':'6Hutc','12h':'12Hutc','1d':'1Dutc','3d':'3Dutc','1w':'1Wutc','1M':'1Mutc'};
+const GXP={'5m':'5m','15m':'15m','30m':'30m','1h':'1H','2h':'2H','4h':'4H','6h':'6H','12h':'12H','1d':'1D'};
+async function gxK(q){const s=q.get('symbol'),tf=q.get('interval'),bar=GXTF[tf];if(!bar)throw new Error('tf');const lim=Math.min(+q.get('limit')||500,1500),end=q.get('endTime'),id=gxId(s),ms=(tf==='1M'?31*86400:(TFSEC[tf]||60))*1000;
+ let out=[],after;
+ if(end)after=+end+1;else{out=await okJ(`/market/candles?instId=${id}&bar=${bar}&limit=300`);if(out.length<300)return gxKr(out,ms);after=+out[out.length-1][0]}
+ const need=lim-out.length;
+ if(need>0){if(tf==='1M'){for(let p=0;p<20&&out.length<lim;p++){const d=await okJ(`/market/history-candles?instId=${id}&bar=${bar}&limit=100&after=${after}`);if(!d.length)break;out=out.concat(d);after=+d[d.length-1][0]}}
+  else{const n=Math.ceil(need/100),rs=await Promise.all(Array.from({length:n},(_,k)=>okJ(`/market/history-candles?instId=${id}&bar=${bar}&limit=100&after=${after-k*100*ms}`).catch(()=>[])));rs.forEach(d=>{out=out.concat(d)})}}
+ const seen=new Set();out=out.filter(r=>!seen.has(r[0])&&seen.add(r[0])).sort((x,y)=>y[0]-x[0]).slice(0,lim);return gxKr(out,ms)}
+const gxKr=(a,ms)=>a.slice().reverse().map(r=>[+r[0],r[1],r[2],r[3],r[4],r[6],+r[0]+ms-1,r[7],0,undefined,undefined,'0']);
+async function gxTick(q){const d=await okJ('/market/tickers?instType=SWAP'),s=q&&q.get('symbol');const a=d.filter(t=>/-USDT-SWAP$/.test(t.instId)).map(t=>{const c=+t.last,o=+t.open24h;return{symbol:t.instId.split('-')[0]+'USDT',lastPrice:t.last,price:t.last,openPrice:t.open24h,highPrice:t.high24h,lowPrice:t.low24h,quoteVolume:String((+t.volCcy24h||0)*c),priceChangePercent:String(o?(c-o)/o*100:0),count:1}});return s?(a.find(x=>x.symbol===s)||{}):a}
+async function gxInfo(){const d=await gxInst();return{symbols:d.filter(s=>!s.instCategory||String(s.instCategory)==='1').map(s=>{const b=s.instId.split('-')[0];return{symbol:b+'USDT',contractType:'PERPETUAL',status:'TRADING',baseAsset:b,quoteAsset:'USDT',filters:[{filterType:'PRICE_FILTER',tickSize:s.tickSz}]}})}}
+async function gxPrem(q){const id=gxId(q.get('symbol'));const[m,f]=await Promise.all([okJ(`/public/mark-price?instType=SWAP&instId=${id}`),okJ(`/public/funding-rate?instId=${id}`)]);return{markPrice:m[0]?.markPx,lastFundingRate:f[0]?.fundingRate,nextFundingTime:+(f[0]?.fundingTime||0)}}
+async function gxOi(q){const d=await okJ(`/public/open-interest?instType=SWAP&instId=${gxId(q.get('symbol'))}`);return{openInterest:d[0]?.oiCcy}}
+async function gxFund(q){const d=await okJ(`/public/funding-rate-history?instId=${gxId(q.get('symbol'))}&limit=100`);return d.map(r=>({fundingTime:+r.fundingTime,fundingRate:r.realizedRate||r.fundingRate})).reverse()}
+const gxRub=(path,map)=>async q=>{const per=GXP[q.get('period')]||'1H',d=await okJ(`/rubik/stat/${path}?instId=${gxId(q.get('symbol'))}&period=${per}&limit=100`);return d.map(map).reverse()};
+const GXR={klines:gxK,'ticker/24hr':gxTick,'ticker/price':gxTick,exchangeInfo:gxInfo,premiumIndex:gxPrem,openInterest:gxOi,fundingRate:gxFund,
+ openInterestHist:gxRub('contracts/open-interest-history',r=>({timestamp:+r[0],sumOpenInterest:r[2],sumOpenInterestValue:r[3]})),
+ globalLongShortAccountRatio:gxRub('contracts/long-short-account-ratio-contract',r=>({timestamp:+r[0],longShortRatio:r[1]})),
+ topLongShortPositionRatio:gxRub('contracts/long-short-position-ratio-contract-top-trader',r=>({timestamp:+r[0],longShortRatio:r[1]})),
+ takerlongshortRatio:gxRub('taker-volume-contract',r=>({timestamp:+r[0],sellVol:r[1],buyVol:r[2],buySellRatio:String(+r[1]?+r[2]/+r[1]:1)}))};
+function geoFx(u){const m=String(u).match(/^https:\/\/fapi\.binance\.com\/(?:fapi\/v1|futures\/data)\/([A-Za-z0-9\/]+)(?:\?(.*))?$/);if(!m)return null;const f=GXR[m[1]];if(!f)return null;const q=new URLSearchParams(m[2]||'');return()=>f(q)}
 function geoOn(){if(GEO)return;GEO=true;try{document.body.classList.add('geo')}catch(e){}
- const sp=k=>typeof k==='string'&&k.startsWith('F:')?'S:'+k.slice(2):k;
- setTimeout(()=>{try{const g=geoMsg();toast(g[0],g[1],'',12000)}catch(e){}
-  try{if(!URLQ.get('k')&&S.key.startsWith('F:')){S.key=sp(S.key);ls.set('key',S.key);loadChart()}}catch(e){}
-  try{if(Array.isArray(S.mcs)){S.mcs=S.mcs.map(c=>({...c,key:sp(c.key)}));ls.set('mcs',S.mcs);if(S.lay&&S.lay!=='1')applyLayout()}}catch(e){}
-  try{renderLiq()}catch(e){}},600)}
-(()=>{const W0=window.WebSocket;if(!W0)return;const W=function(u,p){if(GEO&&typeof u==='string'&&!/forceOrder/.test(u)){const m=u.match(/^wss:\/\/(?:stream\.binance\.com:9443|fstream\.binance\.com)\/(?:market\/|public\/)?ws\/(.*)$/);if(m)u=GEO_WS+m[1]}return p===undefined?new W0(u):new W0(u,p)};W.prototype=W0.prototype;['CONNECTING','OPEN','CLOSING','CLOSED'].forEach((k,i)=>{try{Object.defineProperty(W,k,{value:i})}catch(e){}});window.WebSocket=W})();
+ try{delete AD.F.tf['8h'];AD.F.per=1000}catch(e){}try{EXN.F='OKX'}catch(e){}gxInst().catch(()=>{});
+ setTimeout(()=>{try{if(String(S.key).startsWith('F:')&&!S.replay)loadChart()}catch(e){}try{renderLiq()}catch(e){}},300)}
+// Binance vadeli akışlarının OKX karşılığı (aynı mesaj biçimiyle)
+let W0WS=null;
+function GXWS(u){const me=this;me.url=u;me.readyState=0;me.onopen=me.onmessage=me.onclose=me.onerror=null;me._t=[];me._w=null;
+ const st=String(u).replace(/^.*\/ws\//,'');let mm;
+ const emit=o=>{if(me.readyState!==1)return;try{me.onmessage&&me.onmessage({data:JSON.stringify(o)})}catch(e){}};
+ const open=()=>{if(me.readyState!==0)return;me.readyState=1;try{me.onopen&&me.onopen({})}catch(e){}};
+ const fail=()=>{if(me.readyState===3)return;me.readyState=3;me._x();try{me.onclose&&me.onclose({})}catch(e){}};
+ const sub=(path,args,on)=>{const w=new W0WS(GXW+path);me._w=w;w.onopen=()=>{try{w.send(JSON.stringify({op:'subscribe',args}))}catch(e){}me._t.push(setInterval(()=>{try{w.send('ping')}catch(e){}},25000));open()};
+  w.onmessage=e=>{if(e.data==='pong')return;let j;try{j=JSON.parse(e.data)}catch(_){return}if(j.event==='error'){fail();return}if(j.arg&&Array.isArray(j.data))on(j)};w.onclose=()=>fail();w.onerror=()=>{}};
+ const poll=(ms,fn)=>{let busy=false;const go=async()=>{if(busy||me.readyState===3)return;busy=true;try{const o=await fn();open();if(o!=null)emit(o)}catch(e){}busy=false};setTimeout(go,0);me._t.push(setInterval(go,ms))};
+ if(st==='!miniTicker@arr')poll(5000,async()=>(await gxTick()).map(t=>({e:'24hrMiniTicker',s:t.symbol,c:t.lastPrice,o:t.openPrice,h:t.highPrice,l:t.lowPrice,q:t.quoteVolume})));
+ else if(st==='!forceOrder@arr'){gxInst().catch(()=>{});sub('public',[{channel:'liquidation-orders',instType:'SWAP'}],j=>j.data.forEach(r=>{if(!/-USDT-SWAP$/.test(r.instId||''))return;const s=r.instId.split('-')[0]+'USDT';(r.details||[]).forEach(d=>emit({e:'forceOrder',o:{s,S:String(d.side||'').toUpperCase(),ap:d.bkPx,p:d.bkPx,z:String((+d.sz||0)*gxCt(s)),T:+d.ts||Date.now()}}))}))}
+ else if((mm=st.match(/^([a-z0-9]+)@kline_(\w+)$/))){const s=mm[1].toUpperCase(),bar=GXTF[mm[2]];if(!bar)setTimeout(fail,0);else sub('business',[{channel:'candle'+bar,instId:gxId(s)}],j=>j.data.forEach(r=>emit({e:'kline',s,k:{t:+r[0],o:r[1],h:r[2],l:r[3],c:r[4],v:r[6],x:r[8]==='1'}})))}
+ else if((mm=st.match(/^([a-z0-9]+)@depth\d+/))){const s=mm[1].toUpperCase();gxInst().catch(()=>{});poll(1000,async()=>{const d=(await okJ(`/market/books?instId=${gxId(s)}&sz=20`))[0]||{},c=gxCt(s),f=a=>(a||[]).map(x=>[x[0],String(+x[1]*c)]);return{b:f(d.bids),a:f(d.asks)}})}
+ else if((mm=st.match(/^([a-z0-9]+)@aggTrade$/))){const s=mm[1].toUpperCase();gxInst().catch(()=>{});sub('public',[{channel:'trades',instId:gxId(s)}],j=>j.data.forEach(t=>emit({e:'aggTrade',p:t.px,q:String(+t.sz*gxCt(s)),m:t.side==='sell',T:+t.ts})))}
+ else setTimeout(fail,0)}
+GXWS.prototype._x=function(){this._t.forEach(clearInterval);this._t=[];const w=this._w;this._w=null;if(w){w.onclose=null;w.onmessage=null;try{w.close()}catch(e){}}};
+GXWS.prototype.send=function(){};
+GXWS.prototype.close=function(){if(this.readyState===3)return;this.readyState=3;this._x();const f=this.onclose;setTimeout(()=>{try{f&&f({})}catch(e){}},0)};
+GXWS.prototype.addEventListener=function(t,f){this['on'+t]=f};GXWS.prototype.removeEventListener=function(){};
+(()=>{const W0=window.WebSocket;if(!W0)return;W0WS=W0;const W=function(u,p){if(GEO&&typeof u==='string'){if(/^wss:\/\/fstream\.binance\.com\//.test(u))return new GXWS(u);const m=u.match(/^wss:\/\/stream\.binance\.com:9443\/ws\/(.*)$/);if(m)u=GEO_WS+m[1]}return p===undefined?new W0(u):new W0(u,p)};W.prototype=W0.prototype;['CONNECTING','OPEN','CLOSING','CLOSED'].forEach((k,i)=>{try{Object.defineProperty(W,k,{value:i})}catch(e){}});window.WebSocket=W})();
 
 const THEMES={
  koyu:{n:'Koyu',bg:'#0f1218',bg2:'',grid:'#1b2029',text:'#8b95a5',cross:'#6a7385',up:'#089981',down:'#f23645'},
@@ -1674,7 +1716,7 @@ function candF(x,p){const n=x.c.length,mk=[],o=x.o,c=x.c,h=x.h,l=x.l,atr=rma(trf
 const XD={},xdWarn={};
 const XPER={'1m':'5m','3m':'5m','5m':'5m','15m':'15m','30m':'30m','1h':'1h','2h':'2h','4h':'4h','6h':'6h','8h':'6h','12h':'12h','1d':'1d','3d':'1d','1w':'1d','1M':'1d'};
 const FAPI='https://fapi.binance.com';
-function xdGet(kind){if(GEO){if(!xdWarn['geo']){xdWarn['geo']=1;setTimeout(()=>{const g=geoMsg();toast(g[0],g[1],'',9000)},0)}return null}const{m,s}=mk(S.key);if(m!=='F'){if(!xdWarn[S.key+kind]){xdWarn[S.key+kind]=1;setTimeout(()=>toast('Yalnızca vadeli semboller','Açık pozisyon, fonlama ve Long/Short verileri yalnızca Binance vadeli (.P) sembollerde vardır.','',5000),0)}return null}
+function xdGet(kind){const{m,s}=mk(S.key);if(m!=='F'){if(!xdWarn[S.key+kind]){xdWarn[S.key+kind]=1;setTimeout(()=>toast('Yalnızca vadeli semboller','Açık pozisyon, fonlama ve Long/Short verileri yalnızca Binance vadeli (.P) sembollerde vardır.','',5000),0)}return null}
  const per=XPER[S.tf]||'1h',key=kind+'|'+s+'|'+(kind==='fund'?'':per),c=XD[key],now=Date.now();
  if(c&&(c.busy||now-c.at<60000))return c.d||null;XD[key]={d:c?.d||null,at:now,busy:true};
  const url={oi:`${FAPI}/futures/data/openInterestHist?symbol=${s}&period=${per}&limit=500`,fund:`${FAPI}/fapi/v1/fundingRate?symbol=${s}&limit=1000`,lsr:`${FAPI}/futures/data/globalLongShortAccountRatio?symbol=${s}&period=${per}&limit=500`,
@@ -2254,9 +2296,9 @@ function openLiq(){let ws;try{ws=new WebSocket(WSB.F+'!forceOrder@arr')}catch(e)
   if('F:'+o.s===S.key){if(Object.values(R).some(x=>x.def.id==='liqmap'&&!x.inst.hide))dirty()}});liqSoon()};
  ws.onclose=()=>setTimeout(openLiq,5000)}
 let liqT=null;const liqSoon=()=>{if(liqT||S.side!=='liq')return;liqT=setTimeout(()=>{liqT=null;renderLiq()},400)};
-function renderLiq(){if(S.side!=='liq')return;if(GEO){const g=geoMsg();$('#liqSum').innerHTML=`<div class="lqn" style="padding:10px;line-height:1.5"><b>${esc(g[0])}</b><br>${esc(g[1])}</div>`;$('#liq').innerHTML='';return}const T=S.liqTot,tot=T.L+T.S,lp=tot?T.L/tot*100:50,mins=Math.max(1,Math.round((Date.now()-T.since)/60000));
+function renderLiq(){if(S.side!=='liq')return;const T=S.liqTot,tot=T.L+T.S,lp=tot?T.L/tot*100:50,mins=Math.max(1,Math.round((Date.now()-T.since)/60000));
  $('#liqSum').innerHTML=`<div class="lqs"><div><small>Long likidasyon</small><b class="dn">$${fmtBig(T.L)}</b></div><div style="text-align:right"><small>Short likidasyon</small><b class="up">$${fmtBig(T.S)}</b></div></div>
-  <div class="lqb"><i style="width:${lp}%"></i></div><div class="lqn">Son ${mins} dk · ${T.n} işlem · Binance vadeli</div>`;
+  <div class="lqb"><i style="width:${lp}%"></i></div><div class="lqn">Son ${mins} dk · ${T.n} işlem · ${GEO?'OKX':'Binance'} vadeli</div>`;
  const f=S.liqF,sym=mk(S.key).s,a=S.liqs.filter(r=>f==='sym'?r.s===sym:f==='big'?r.usd>=50000:true).slice(0,150);
  $('#liq').innerHTML=a.map(r=>{const d=new Date(r.t*1000);return`<div class="lqr${r.usd>=100000?' big':''}" data-k="F:${esc(r.s)}"><span class="tm">${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}</span><span class="n">${esc(r.s.replace(/USDT$/,''))}</span><span class="sd ${r.L?'dn':'up'}">${r.L?'Long':'Short'}</span><span class="pr">${fmt(r.p,precOf('F:'+r.s))}</span><span class="us ${r.L?'dn':'up'}">$${fmtBig(r.usd)}</span></div>`}).join('')||'<div class="empty">Likidasyon bekleniyor… (Binance canlı akışı)</div>'}
 function liqF(x,p){const n=x.c.length,d=xdGet('oi'),oi=alignX(x,d&&d.map(r=>[r.timestamp/1000,+r.sumOpenInterest]));
@@ -2478,7 +2520,7 @@ const EXL={
   (sp.result?.list||[]).filter(s=>s.status==='Trading'&&/^(USDT|USDC|BTC|ETH|EUR)$/.test(s.quoteCoin)).forEach(s=>L.push({k:'BYS:'+s.symbol,s:s.symbol,id:s.symbol,b:s.baseCoin,q:s.quoteCoin,m:'BYS',prec:precOfTick(s.priceFilter?.tickSize),cat:'crypto'}));
   addSyms(L);EXT.BY(tl);EXT.BYS(ts)},
  OK:async()=>{const g=t=>getJSON(`https://www.okx.com/api/v5/public/instruments?instType=${t}`);const[sw,sp]=await Promise.all([g('SWAP'),g('SPOT')]);const L=[];
-  (sw.data||[]).filter(s=>s.state==='live'&&/-(USDT|USDC)-SWAP$/.test(s.instId)).forEach(s=>{const[b,q]=s.instId.split('-'),c=s.instCategory,trad=c&&c!=='1',cat=trad?(c==='4'?'commodity':tradCat(b)):'perp';L.push({k:'OK:'+s.instId,s:b+q,id:s.instId,b,q,m:'OK',prec:precOfTick(s.tickSz),cat,nm:trad?tradName(b,cat):'',cv:+s.ctVal||1})});
+  (sw.data||[]).filter(s=>s.state==='live'&&/-(USDT|USDC)-SWAP$/.test(s.instId)).forEach(s=>{const[b,q]=s.instId.split('-'),c=s.instCategory,trad=c&&c!=='1';if(GEO&&!trad&&q==='USDT')return;const cat=trad?(c==='4'?'commodity':tradCat(b)):'perp';L.push({k:'OK:'+s.instId,s:b+q,id:s.instId,b,q,m:'OK',prec:precOfTick(s.tickSz),cat,nm:trad?tradName(b,cat):'',cv:+s.ctVal||1})});
   (sp.data||[]).filter(s=>s.state==='live'&&/^(USDT|USDC|BTC|ETH|EUR)$/.test(s.quoteCcy)).forEach(s=>L.push({k:'OKS:'+s.instId,s:s.baseCcy+s.quoteCcy,id:s.instId,b:s.baseCcy,q:s.quoteCcy,m:'OKS',prec:precOfTick(s.tickSz),cat:'crypto'}));
   addSyms(L);await EXT.OK()},
  BG:async()=>{const[c,t]=await Promise.all([getJSON('https://api.bitget.com/api/v2/mix/market/contracts?productType=USDT-FUTURES'),getJSON('https://api.bitget.com/api/v2/mix/market/tickers?productType=USDT-FUTURES')]);const L=[];
@@ -2556,7 +2598,7 @@ function subK(k,tf,cb){const m=mk(k).m,ad=AD[m]||AD.F,id=idOf(k),bt=baseTf(ad,tf
  return ad.ws(id,bt,c=>{const b=bucketOf(c.time,tf);if(cb0!==null&&b!==cb0){if(b<cb0)return;parts=new Map()}cb0=b;parts.set(c.time,c);const arr=[...parts.values()].filter(x=>bucketOf(x.time,tf)===b).sort((x,y)=>x.time-y.time);const a=aggC(arr,tf)[0];if(a)cb(a)})}
 
 function setStatus(ok,t){const s=$('#status');s.classList.toggle('live',!!ok);s.innerHTML='<i></i>'+esc(t)}
-async function getJSON(u){const g=GEO&&geoUrl(u);if(g)u=g;try{const r=await fetch(u);if(!r.ok){const er=new Error(r.status);er.st=r.status;throw er}return await r.json()}catch(e){const a=!GEO&&(e instanceof TypeError||e.st===451||e.st===403)&&/^https:\/\/f?api\.binance\.com\//.test(u)&&geoUrl(u);if(a){const r=await fetch(a);if(r.ok){const j=await r.json();geoOn();return j}}throw e}}
+async function getJSON(u){if(GEO){const t=geoFx(u);if(t)return t();const g=geoUrl(u);if(g)u=g}try{const r=await fetch(u);if(!r.ok){const er=new Error(r.status);er.st=r.status;throw er}return await r.json()}catch(e){if(!GEO&&(e instanceof TypeError||e.st===451||e.st===403)&&/^https:\/\/f?api\.binance\.com\//.test(u)){const t=geoFx(u);if(t){const j=await t();geoOn();return j}const g=geoUrl(u);if(g){const r=await fetch(g);if(r.ok){const j=await r.json();geoOn();return j}}}throw e}}
 async function loadSymbols(){
  const [fi,ft,st]=await Promise.allSettled([getJSON(REST.F+'/exchangeInfo'),getJSON(REST.F+'/ticker/24hr'),getJSON(REST.S+'/ticker/24hr')]);
  const syms=[];
