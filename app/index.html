@@ -1117,6 +1117,7 @@ let GEO=false;const GEO_S='https://data-api.binance.vision/api/v3',GEO_WS='wss:/
 function geoUrl(u){return u.startsWith('https://api.binance.com/api/v3')?GEO_S+u.slice(30):null}
 const OKXA='https://www.okx.com/api/v5',GXW='wss://ws.okx.com:8443/ws/v5/';
 const GX={inst:null,ct:{}};
+async function okJr(p,n=5){for(let a=0;;a++){try{return await okJ(p)}catch(e){if(a>=n||(e.st&&e.st!==429&&e.st<500))throw e;await new Promise(r=>setTimeout(r,400*(a+1)+Math.random()*300))}}}
 async function okJ(p){const r=await fetch(OKXA+p);if(!r.ok){const er=new Error(r.status);er.st=r.status;throw er}const j=await r.json();if(String(j.code)!=='0')throw new Error(j.msg||'okx');return j.data||[]}
 function gxInst(){if(!GX.inst)GX.inst=okJ('/public/instruments?instType=SWAP').then(d=>{d=d.filter(s=>s.state==='live'&&/-USDT-SWAP$/.test(s.instId));d.forEach(s=>{GX.ct[s.instId.split('-')[0]+'USDT']=+s.ctVal||1});return d}).catch(e=>{GX.inst=null;throw e});return GX.inst}
 const gxId=s=>String(s).replace(/USDT$/,'')+'-USDT-SWAP',gxCt=s=>GX.ct[s]||1;
@@ -1127,7 +1128,7 @@ async function gxK(q){const s=q.get('symbol'),tf=q.get('interval'),bar=GXTF[tf];
  if(end)after=+end+1;else{out=await okJ(`/market/candles?instId=${id}&bar=${bar}&limit=300`);if(out.length<300)return gxKr(out,ms);after=+out[out.length-1][0]}
  const need=lim-out.length;
  if(need>0){if(tf==='1M'){for(let p=0;p<20&&out.length<lim;p++){const d=await okJ(`/market/history-candles?instId=${id}&bar=${bar}&limit=100&after=${after}`);if(!d.length)break;out=out.concat(d);after=+d[d.length-1][0]}}
-  else{const n=Math.ceil(need/100),rs=await Promise.all(Array.from({length:n},(_,k)=>okJ(`/market/history-candles?instId=${id}&bar=${bar}&limit=100&after=${after-k*100*ms}`).catch(()=>[])));rs.forEach(d=>{out=out.concat(d)})}}
+  else{const n=Math.ceil(need/100);for(let b=0;b<n;b+=5){const rs=await Promise.all(Array.from({length:Math.min(5,n-b)},(_,i)=>okJr(`/market/history-candles?instId=${id}&bar=${bar}&limit=100&after=${after-(b+i)*100*ms}`)));rs.forEach(d=>{out=out.concat(d)});if(rs[rs.length-1].length<100)break}}}
  const seen=new Set();out=out.filter(r=>!seen.has(r[0])&&seen.add(r[0])).sort((x,y)=>y[0]-x[0]).slice(0,lim);return gxKr(out,ms)}
 const gxKr=(a,ms)=>a.slice().reverse().map(r=>[+r[0],r[1],r[2],r[3],r[4],r[6],+r[0]+ms-1,r[7],0,undefined,undefined,'0']);
 async function gxTick(q){const d=await okJ('/market/tickers?instType=SWAP'),s=q&&q.get('symbol');const a=d.filter(t=>/-USDT-SWAP$/.test(t.instId)).map(t=>{const c=+t.last,o=+t.open24h;return{symbol:t.instId.split('-')[0]+'USDT',lastPrice:t.last,price:t.last,openPrice:t.open24h,highPrice:t.high24h,lowPrice:t.low24h,quoteVolume:String((+t.volCcy24h||0)*c),priceChangePercent:String(o?(c-o)/o*100:0),count:1}});return s?(a.find(x=>x.symbol===s)||{}):a}
@@ -2612,7 +2613,7 @@ async function loadSymbols(){
 async function loadChart(){if(S.side==='book')setTimeout(bookStart,0);
  const key=S.key,tf=S.tf,{m,s}=mk(key);
  const carry=S.rpCarry&&S.replay&&S.rpCarry.key===key?S.rpCarry:null;S.rpCarry=null;if(S.replay&&!carry)exitReplay(true);if(carry){S.replay.play=false;clearInterval(rTimer)}
- S.noMore=false;S.prec=precOf(key);S.hover=null;
+ S.noMore=false;S.emptyHits=0;S.prec=precOf(key);S.hover=null;
  mainS.applyOptions({priceFormat:pf()});
  for(const u in R)if(R[u].def.pane===0)for(const k in R[u].series)if(!R[u].def.pl.find(p=>p.k===k).scale)R[u].series[k].applyOptions({priceFormat:pf()});
  $('#symTxt').textContent=lbl(key);$('#symAv').innerHTML=avatar(key);markTf();loadDraws();setStatus(0,'yükleniyor');
@@ -2636,9 +2637,9 @@ async function loadMore(){
  S.loadingMore=true;const key=S.key,tf=S.tf,{m,s}=mk(key),first=S.full[0].time*1000;
  try{const j=(await fetchK(key,tf,1000,first/1000)).filter(c=>c.time<first/1000);
   if(key!==S.key||tf!==S.tf)return;
-  if(!j.length)S.noMore=true;else{const r=main.timeScale().getVisibleLogicalRange();S.full=j.concat(S.full);if(S.replay){S.replay.i+=j.length;S.replay.i0+=j.length;if(S.replay.tAbsI!=null)S.replay.tAbsI+=j.length;S.data=S.full.slice(0,S.replay.i+1)}else S.data=S.full;mainS.setData(mainData());computeAll(true);
+  if(!j.length){if(++S.emptyHits>=3)S.noMore=true;else setTimeout(()=>{const r=main.timeScale().getVisibleLogicalRange();if(r)onRange(r)},1500)}else{S.emptyHits=0;const r=main.timeScale().getVisibleLogicalRange();S.full=j.concat(S.full);if(S.replay){S.replay.i+=j.length;S.replay.i0+=j.length;if(S.replay.tAbsI!=null)S.replay.tAbsI+=j.length;S.data=S.full.slice(0,S.replay.i+1)}else S.data=S.full;mainS.setData(mainData());computeAll(true);
    if(r){const nr={from:r.from+j.length,to:r.to+j.length};charts().forEach(c=>c.timeScale().setVisibleLogicalRange(nr))}dirty()}
- }catch(e){}finally{S.loadingMore=false}
+ }catch(e){setTimeout(()=>{const r=main.timeScale().getVisibleLogicalRange();if(r)onRange(r)},2500)}finally{S.loadingMore=false}
 }
 function openKline(){
  if(S.kws){S.kws.onclose=null;try{S.kws.close()}catch(e){}}
