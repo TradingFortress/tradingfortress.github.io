@@ -2475,7 +2475,7 @@ document.addEventListener('click',e=>{const qt=e.target.closest('[data-qt]');if(
  if(!b)return;const act=b.dataset.act;
  if(act==='lgt'){S.lgOpen=!S.lgOpen;if(innerWidth<=700)S.ui.lgOpenM=S.lgOpen;else S.ui.lgOpen=S.lgOpen;ls.set('ui',S.ui);legend();return}
  const u=b.closest('[data-u]')?.dataset.u,inst=S.inds.find(x=>x.u===u);if(!inst)return;
- if(act==='eye'){inst.hide=!inst.hide;saveInds();updVis();legend();renderObj()}
+ if(act==='eye'){inst.hide=!inst.hide;saveInds();updVis();mcSync();legend();renderObj()}
  if(act==='del'){S.inds=S.inds.filter(x=>x!==inst);saveInds();rebuildInds()}
  if(act==='cfg')indSettings(inst)});
 
@@ -2959,7 +2959,7 @@ $('#tools').addEventListener('click',e=>{const b=e.target.closest('button');if(!
   openPop(b,[{t:'Kapalı',ic:'magnet',on:!S.magnet,f:()=>setM(0)},{t:'Zayıf mıknatıs (yakındaysa yapıştır)',ic:'magw',on:S.magnet===1,f:()=>setM(1)},{t:'Güçlü mıknatıs (her zaman yapıştır)',ic:'magnet',on:S.magnet===2,f:()=>setM(2)},{h:'Seçenek'},{t:(S.magInd?'✓ ':'')+'Göstergelere de yapıştır',ic:'fx',f:()=>{S.magInd=!S.magInd;ls.set('magInd',S.magInd);if(!S.magnet)setM(2)}}]);return}
  if(t==='keepdraw'){S.keepDraw=!S.keepDraw;ls.set('keepDraw',S.keepDraw);renderTools();toast('Çizim modu',S.keepDraw?'Kilitli: araç her çizimden sonra seçili kalır (çıkmak için Esc).':'Kapalı: her çizimden sonra imlece dönülür.','',2500);return}
  if(t==='lockall'){S.locked=!S.locked;renderTools();dirty();return}
- if(t==='hideall'){const setH=(d,i)=>{S.hidden=d;S.hideInds=i;S.sel=null;updVis();renderTools();dirty()};openPop(b,[{t:(S.hidden?'Çizimleri göster':'Çizimleri gizle'),ic:S.hidden?'eye':'eyeoff',f:()=>setH(!S.hidden,S.hideInds)},{t:(S.hideInds?'Göstergeleri göster':'Göstergeleri gizle'),ic:S.hideInds?'eye':'eyeoff',f:()=>setH(S.hidden,!S.hideInds)},{t:(S.hidden&&S.hideInds?'Hepsini göster':'Hepsini gizle'),ic:'eye',f:()=>{const v=!(S.hidden&&S.hideInds);setH(v,v)}}]);return}
+ if(t==='hideall'){const setH=(d,i)=>{S.hidden=d;S.hideInds=i;S.sel=null;updVis();mcSync();renderTools();dirty()};openPop(b,[{t:(S.hidden?'Çizimleri göster':'Çizimleri gizle'),ic:S.hidden?'eye':'eyeoff',f:()=>setH(!S.hidden,S.hideInds)},{t:(S.hideInds?'Göstergeleri göster':'Göstergeleri gizle'),ic:S.hideInds?'eye':'eyeoff',f:()=>setH(S.hidden,!S.hideInds)},{t:(S.hidden&&S.hideInds?'Hepsini göster':'Hepsini gizle'),ic:'eye',f:()=>{const v=!(S.hidden&&S.hideInds);setH(v,v)}}]);return}
  if(t==='clear'){const delI=()=>{if(!S.inds.length)return;confirmDlg('Göstergeleri kaldır',`${S.inds.length} gösterge grafikten kaldırılsın mı?`,()=>{S.inds=[];saveInds();rebuildInds()})};
   openPop(b,[{t:`Çizimleri kaldır (${S.draws.length})`,ic:'trash',f:()=>clearD()},{t:`Göstergeleri kaldır (${S.inds.length})`,ic:'trash',f:delI},{t:'Hepsini kaldır',ic:'trash',f:()=>confirmDlg('Hepsini kaldır','Tüm çizimler ve göstergeler kaldırılsın mı?',()=>{snap();S.draws=[];S.sel=null;saveDraws();S.inds=[];saveInds();rebuildInds();dirty()})}]);return}
  function clearD(){if(!S.draws.length)return;confirmDlg('Çizimleri kaldır',`${lbl(S.key)} grafiğindeki ${S.draws.length} çizim kaldırılsın mı? (Geri al ile geri getirebilirsiniz.)`,()=>{snap();S.draws=[];S.sel=null;saveDraws();dirty()});return}
@@ -3601,7 +3601,7 @@ function renderObj(){if(S.side!=='obj')return;const el=$('#obj');if(!el)return;
 $('#obj').addEventListener('click',e=>{const a=e.target.closest('[data-oa]')?.dataset.oa,dr=e.target.closest('[data-od]'),ir=e.target.closest('[data-oi]');
  if(dr){const d=S.draws.find(x=>x.id===dr.dataset.od);if(!d)return;if(!a){S.sel=d.id;dirty();renderObj();return}
   if(a==='cfg'){drawSettings(d);return}snap();if(a==='hide')d.hide=!d.hide;if(a==='lock')d.lock=!d.lock;if(a==='del'){S.draws=S.draws.filter(x=>x!==d);if(S.sel===d.id)S.sel=null}saveDraws();dirty();return}
- if(ir){const i=S.inds.find(x=>x.u===ir.dataset.oi);if(!i)return;if(a==='cfg')indSettings(i);if(a==='hide'){i.hide=!i.hide;saveInds();updVis();legend();renderObj()}if(a==='del'){S.inds=S.inds.filter(x=>x!==i);saveInds();rebuildInds()}}});
+ if(ir){const i=S.inds.find(x=>x.u===ir.dataset.oi);if(!i)return;if(a==='cfg')indSettings(i);if(a==='hide'){i.hide=!i.hide;saveInds();updVis();mcSync();legend();renderObj()}if(a==='del'){S.inds=S.inds.filter(x=>x!==i);saveInds();rebuildInds()}}});
 function renderDW(){if(S.side!=='dw')return;const d=S.data;if(!d.length)return;const i=S.hover!=null&&S.hover>=0&&S.hover<d.length?S.hover:d.length-1,c=d[i],ch=c.close-c.open;
  let h=`<div class="dwh">${esc(lbl(S.key))} · ${esc(fmtTime(c.time))}</div>`+[['Açılış',fmt(c.open)],['Yüksek',fmt(c.high)],['Düşük',fmt(c.low)],['Kapanış',fmt(c.close)],['Değişim',`${ch>=0?'+':''}${fmt(ch)} (${pct(ch/c.open*100)})`],['Hacim',fmtBig(c.volume)],['Mum aralığı',fmt(c.high-c.low)]].map(([a,b])=>`<div class="dwr"><span>${a}</span><span>${b}</span></div>`).join('');
  for(const u in R){const r=R[u];if(!r.def.pl.length)continue;const dp=indDp(r.inst,r.def);h+=`<div class="dwh">${esc(r.def.s)} ${r.def.inp?'':esc(Object.values(r.inst.p).join(' '))}</div>`+r.def.pl.map(pl=>{const v=valAt(r,pl,i);return`<div class="dwr"><span style="color:${esc(r.inst.c?.[pl.k]||pl.c)}">${esc(pl.n||r.def.s)}</span><span>${v==null?'–':r.def.big?fmtBig(v):fmt(v,dp)}</span></div>`}).join('')}
@@ -3703,7 +3703,8 @@ function mcWall(){const w=$('#wall');if(!w)return;const on=w.classList.contains(
  document.querySelectorAll('.mcw').forEach(x=>{x.classList.toggle('on',on);x.style.setProperty('--wd',w.style.getPropertyValue('--wd'));x.style.setProperty('--wb',w.style.getPropertyValue('--wb'));x.firstElementChild.style.cssText=on?src.style.cssText:''})}
 
 // yan grafiklere ana grafiğin göstergeleri
-function mcIndOk(inst){const d=DEF[inst.id];return d&&(!d.special||d.special==='prim')&&d.cat!=='fut'&&d.pl&&(d.pl.length||d.special==='prim')&&inst.id!=='vol'&&inst.id!=='vpane'&&inst.v!==false&&inst.hide!==true}
+function mcIndOk(inst){const d=DEF[inst.id];return d&&(!d.special||d.special==='prim')&&d.cat!=='fut'&&d.pl&&(d.pl.length||d.special==='prim')&&inst.id!=='vol'&&inst.id!=='vpane'&&inst.v!==false&&inst.hide!==true&&!S.hideInds}
+function mcSync(){try{MCS.forEach(m=>{try{mcInds(m)}catch(e){}})}catch(e){}}
 function mcInds(m){(m.ind||[]).forEach(o=>{for(const k in o.s){try{m.chart.removeSeries(o.s[k])}catch(e){}}if(o.mkS)try{m.chart.removeSeries(o.mkS)}catch(e){}});m.ind=[];
  const L=S.inds.filter(mcIndOk);let band=0;const B=.17,VT=.86;
  L.forEach(inst=>{const def=DEF[inst.id],o={inst,def,s:{}};let sid=null;
