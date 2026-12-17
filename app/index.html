@@ -3274,7 +3274,7 @@ function onDownCore(e){
   if(tool==='zoom'){S.zoom={x0:p.x,x1:p.x};svg.setPointerCapture(e.pointerId);return}
   const pt=fromScreen(p.x,p.y);if(!pt)return;
   if(tool==='brush'||tool==='hl'){S.pending={id:uid(),type:tool,pts:[fromScreen(p.x,p.y,false)],st:defSt(tool)};S.brushing=true;svg.setPointerCapture(e.pointerId);dirty();return}
-  if(NEED[tool]<0){if(!S.pending){S.pending={id:uid(),type:tool,pts:[pt,{...pt}],st:defSt(tool)};if(!ls.get('hintMulti',false)){ls.set('hintMulti',true);toast(TOOLS[tool],'Noktaları tıklayarak ekleyin. Bitirmek için son noktaya tekrar tıklayın veya Enter\'a basın.','',5000)}dirty();return}
+  if(NEED[tool]<0){if(!S.pending){S.pending={id:uid(),type:tool,pts:[pt,{...pt}],st:defSt(tool)};if(!ls.get('hintMulti',false)){ls.set('hintMulti',true);toast(TOOLS[tool],'Noktaları tıklayarak ekleyin. Bitirmek için sağ tıklayın, son noktaya tekrar tıklayın veya Enter\'a basın.','',5000)}dirty();return}
    const Q=S.pending.pts,pv=scr(Q[Q.length-2]),f0=scr(Q[0]);
    if(Q.length>=3&&pv.x!=null&&Math.hypot(pv.x-p.x,pv.y-p.y)<7){Q.pop();finish();return}
    if(tool==='poly'&&Q.length>=4&&f0.x!=null&&Math.hypot(f0.x-p.x,f0.y-p.y)<9){Q.pop();finish();return}
@@ -3485,7 +3485,7 @@ function tickClock(){const d=new Date(),o=-d.getTimezoneOffset()/60;const c=$('#
 setInterval(tickClock,1000);
 
 // ---------------- sağ tık menüsü ----------------
-mainEl.addEventListener('contextmenu',e=>{e.preventDefault();if(S.pending||isDraw(S.tool)||S.tool==='eraser'||S.zoom){S.pending=null;S.brushing=false;S.zoom=null;pop.classList.remove('show');setTool('cursor');dirty();return}const p=pos(e),price=pOfY(p.y);if(p.x>S.W&&p.y<S.H){scaleMenu(e);return}const g=e.target.closest&&e.target.closest('g.d');const items=[];
+mainEl.addEventListener('contextmenu',e=>{e.preventDefault();if(S.pending&&NEED[S.pending.type]<0){S.pending.pts.pop();if(S.pending.pts.length>=2)finish();else{S.pending=null;dirty()}return}if(S.pending||isDraw(S.tool)||S.tool==='eraser'||S.zoom){S.pending=null;S.brushing=false;S.zoom=null;pop.classList.remove('show');setTool('cursor');dirty();return}const p=pos(e),price=pOfY(p.y);if(p.x>S.W&&p.y<S.H){scaleMenu(e);return}const g=e.target.closest&&e.target.closest('g.d');const items=[];
  if(g){const d=S.draws.find(x=>x.id===g.dataset.id);if(d){S.sel=d.id;dirty();items.push({h:TOOLS[d.type]||'Çizim'},{t:(POST.includes(d.type)?'Pozisyonu özelleştir…':'Çizimi özelleştir…'),ic:'gear',f:()=>drawSettings(d)},{t:'Kopyala',ic:'copy',f:()=>dtb.querySelector('[data-da=copy]')?.click()},{t:d.lock?'Kilidi aç':'Kilitle',ic:'lock',f:()=>{snap();d.lock=!d.lock;saveDraws();dirty()}},{t:'Sil',ic:'trash',k:'Del',f:()=>{snap();S.draws=S.draws.filter(x=>x!==d);S.sel=null;saveDraws();dirty()}})}}
  if(price!=null){const fp=fmt(price);items.push({h:'Grafik'},{t:`${fp} fiyatına alarm ekle`,ic:'bell',f:()=>alarmDlg(price)},{t:`${fp} fiyatına yatay çizgi`,ic:'hline',f:()=>{snap();S.draws.push({id:uid(),type:'hline',pts:[{t:l2t(lOfX(p.x)),p:price}],st:defSt('hline')});saveDraws();dirty()}})}
  items.push({t:'Grafiği sıfırla',ic:'full',k:'Alt+R',f:resetView},{t:'Göstergeler…',ic:'fx',f:()=>$('#indBtn').click()},{t:g?'Grafik ayarları…':'Ayarlar…',ic:'gear',f:settingsDlg});
@@ -3704,6 +3704,21 @@ function mcWall(){const w=$('#wall');if(!w)return;const on=w.classList.contains(
 
 // yan grafiklere ana grafiğin göstergeleri
 function mcIndOk(inst){const d=DEF[inst.id];return d&&(!d.special||d.special==='prim')&&d.cat!=='fut'&&d.pl&&(d.pl.length||d.special==='prim')&&inst.id!=='vol'&&inst.id!=='vpane'&&inst.v!==false&&inst.hide!==true&&!S.hideInds}
+// yan grafiklere çizimler (sadece görüntü, aynı sembolün çizimleri)
+function mcDrawList(m){const k=(S.mcs[m.i]||{}).key;if(!k)return[];return k===S.key?S.draws:(ls.get('d_'+k,[])||[])}
+function mcDraws(m){try{const host=m.el&&m.el.querySelector('.mcc');if(!host)return;let sv=m.dsv;
+ if(!sv||!sv.isConnected){sv=document.createElementNS('http://www.w3.org/2000/svg','svg');sv.setAttribute('class','mcd');sv.style.cssText='position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:3;overflow:hidden';host.appendChild(sv);m.dsv=sv}
+ const L=S.hidden?[]:mcDrawList(m).filter(d=>d&&d.pts&&d.pts.length&&!d.hide);if(!L.length||!m.data.length){if(m.dsig!==''){sv.innerHTML='';m.dsig=''}return}
+ const ts=m.chart.timeScale(),a=ts.logicalToCoordinate(0),b=ts.logicalToCoordinate(1);if(a==null||b==null)return;
+ const W=host.clientWidth-(m.chart.priceScale('right').width()||0),H=host.clientHeight-(ts.height()||0),y1=m.s.priceToCoordinate(m.data[m.data.length-1].close);
+ const sig=[a,b,W,H,y1,m.data.length,L.length,S.sel,JSON.stringify(L).length].join('|');if(sig===m.dsig)return;m.dsig=sig;
+ const o={d:S.data,xf:XF,ms:mainS,w:S.W,h:S.H,sel:S.sel,hov:S.hovD};
+ try{S.data=m.data;XF={a,bs:b-a};mainS=m.s;S.W=W;S.H=H;S.sel=null;S.hovD=null;
+  let h=`<defs><clipPath id="clpm${m.i}"><rect width="${Math.max(0,W)}" height="${Math.max(0,H)}"/></clipPath></defs><g clip-path="url(#clpm${m.i})">`;
+  L.forEach(d=>{try{h+=gOf(d,false,false)}catch(e){}});sv.innerHTML=h+'</g>'}
+ finally{S.data=o.d;XF=o.xf;mainS=o.ms;S.W=o.w;S.H=o.h;S.sel=o.sel;S.hovD=o.hov}}catch(e){}}
+function mcDrawAll(){try{MCS.forEach(mcDraws)}catch(e){}}
+(function mcDrawLoop(){mcDrawAll();setTimeout(()=>requestAnimationFrame(mcDrawLoop),120)})();
 function mcSync(){try{MCS.forEach(m=>{try{mcInds(m)}catch(e){}})}catch(e){}}
 function mcInds(m){(m.ind||[]).forEach(o=>{for(const k in o.s){try{m.chart.removeSeries(o.s[k])}catch(e){}}if(o.mkS)try{m.chart.removeSeries(o.mkS)}catch(e){}});m.ind=[];
  const L=S.inds.filter(mcIndOk);let band=0;const B=.17,VT=.86;
