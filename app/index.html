@@ -31,7 +31,7 @@ svg.i.t28{width:26px;height:26px;stroke-width:1.15}
 .pop svg.i.t28,.oi svg.i.t28,.ib svg.i.t28{width:22px;height:22px}
 #favbar svg.i.t28{width:24px;height:24px}
 .tb svg.i.t28{width:28px;height:28px}
-#app{display:grid;grid-template-columns:48px minmax(0,1fr) 300px;grid-template-rows:44px minmax(0,1fr);height:100vh;height:100dvh}
+#app{display:grid;grid-template-columns:48px minmax(0,1fr) 300px;grid-template-rows:44px minmax(0,1fr);position:fixed;inset:0;height:auto;overflow:hidden}
 #top{grid-column:1/-1;display:flex;align-items:center;gap:2px;padding:0 6px;border-bottom:1px solid var(--ln);background:var(--pn);overflow-x:auto;scrollbar-width:none}
 #top::-webkit-scrollbar{display:none}
 .brand{flex:none;font-weight:700;color:var(--ac);padding:0 8px 0 4px;white-space:nowrap;font-size:14px}
@@ -765,7 +765,7 @@ svg.i.dx .d{fill:currentColor;fill-opacity:.14;stroke:none;transition:fill-opaci
 @media(max-width:700px){.fibrows{grid-template-columns:1fr}}
 </style>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6229485298648758" crossorigin="anonymous"></script>
-</head>
+<script>(function(){function z(){var e=document.scrollingElement||document.documentElement;if(e.scrollTop||e.scrollLeft){e.scrollTop=0;e.scrollLeft=0}if(document.body.scrollTop||document.body.scrollLeft){document.body.scrollTop=0;document.body.scrollLeft=0}var a=document.getElementById('app');if(a&&(a.scrollTop||a.scrollLeft)){a.scrollTop=0;a.scrollLeft=0}}addEventListener('scroll',z,true);addEventListener('resize',z);document.addEventListener('DOMContentLoaded',z);setInterval(z,1000)})();</script></head>
 <body>
 <div id="app">
 <header id="top">
