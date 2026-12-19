@@ -1,4 +1,6 @@
 User-agent: *
 Allow: /
+Disallow: /fapi/
+Disallow: /api/
 
 Sitemap: https://tradingfortress.com.tr/sitemap.xml
