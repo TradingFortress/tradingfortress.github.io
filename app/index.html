@@ -650,7 +650,7 @@ mark{background:color-mix(in srgb,var(--ac) 35%,transparent);color:inherit;borde
 #top.f6 #demoEq{display:none}
 #top.f7 #cmdBtn{display:none}
 #top.f8 :is(#bkBtn,#demoBtn,#alarmBtn){display:none}
-#top.f9 :is(#layBtn,#cfgBtn){display:none}#top.f9 #tfFav>*:not(.on){display:none}
+#top.f9 :is(#layBtn,#cfgBtn){display:none}#top.f10 :is(#shareBtn,#prfBtn){display:none}#top.f11 #symBtn>svg{display:none}#top.f11 #symBtn{padding-right:8px;gap:5px}#top.f9 #tfFav>*:not(.on){display:none}
 
 .tvtp{border:1px solid var(--ln);border-radius:9px;padding:8px 9px 9px;margin-top:8px;transition:border-color .15s,background .15s}
 .tvtp.on.tp{border-color:color-mix(in srgb,#089981 55%,var(--ln));background:color-mix(in srgb,#089981 6%,transparent)}
@@ -746,6 +746,7 @@ svg.i.dx .d{fill:currentColor;fill-opacity:.14;stroke:none;transition:fill-opaci
  .lg .ir.tap .ib{opacity:1;gap:6px;margin-left:6px}
 .lg .ir.tap .ib button{width:34px;height:34px;border-radius:8px}
 .lg .ir.tap .ib button svg{width:17px;height:17px}
+#bot [data-help]{display:none}
 .lg .ir.tap{background:color-mix(in srgb,var(--pn) 80%,transparent);border-radius:6px;padding:1px 4px}
  .qt{margin-top:4px!important;gap:5px!important}
  .qt button{min-width:62px!important;padding:2px 8px 4px!important;border-radius:7px!important;font-size:8.5px!important;box-shadow:0 2px 0 rgba(0,0,0,.35)!important}
@@ -4052,6 +4053,8 @@ const TOUR=[['#symBtn','Sembol ara','Buraya tıklayın ya da klavyede herhangi b
  ['#indBtn','Göstergeler','RSI, MACD, SMC, Ichimoku dahil 140\'tan fazla gösterge var. Hepsi ücretsiz ve ayarları özelleştirilebilir.'],
  ['#tools','Çizim araçları','Trend, Fibonacci, Gann, Elliott, harmonik formasyonlar ve fazlası. ★ ile sık kullandıklarınızı favori çubuğuna ekleyin.'],
  ['#sideIcons','Paneller','İzleme listesi, demo hesap, alarmlar, emir defteri ve canlı likidasyonlar. Hepsi buradan açılır.'],
+ ['#topMore','Diğer araçlar','Alarm, tekrar oynat (geçmişte mum mum ilerle), çoklu grafik, grafik ayarları ve paylaş burada.'],
+ ['#mtabs [data-m="side"]','İzleme listesi','Coin listesi, demo hesap, alarmlar ve piyasa özeti için buraya dokunun.'],
  ['#pplus','Fiyattan alarm','İmleç grafikteyken sağ taraftaki + düğmesiyle o fiyata anında alarm veya çizgi ekleyin.']];
 let tourI=-1;
 
@@ -4116,7 +4119,7 @@ function tour(force){if(!force&&(ls.get('tourDone',false)||navigator.webdriver))
 function tourNext(){tourI++;const el=$('#tourc'),hl=$('#tourh');while(tourI<TOUR.length){const t=$(TOUR[tourI][0]);if(t&&t.offsetWidth&&getComputedStyle(t).visibility!=='hidden')break;tourI++}
  if(tourI>=TOUR.length){el.classList.remove('show');hl.classList.remove('show');ls.set('tourDone',true);return}
  const[sel,ti,tx]=TOUR[tourI],r=$(sel).getBoundingClientRect();hl.style.cssText=`left:${r.left-4}px;top:${r.top-4}px;width:${r.width+8}px;height:${r.height+8}px`;hl.classList.add('show');
- el.innerHTML=`<div class="tst">${tourI+1} / ${TOUR.length}</div><b>${esc(ti)}</b><p>${esc(tx)}</p><div class="tbt"><button class="btn sm g" data-tour="skip">Geç</button><button class="btn sm" data-tour="next">${tourI===TOUR.length-1?'Başlayalım':'İleri'}</button></div>`;el.classList.add('show');
+ const tv=TOUR.map((x,k)=>{const q=$(x[0]);return q&&q.offsetWidth&&getComputedStyle(q).visibility!=='hidden'?k:-1}).filter(k=>k>=0),tp=tv.indexOf(tourI)+1,tl=tp===tv.length;el.innerHTML=`<div class="tst">${tp} / ${tv.length}</div><b>${esc(ti)}</b><p>${esc(tx)}</p><div class="tbt"><button class="btn sm g" data-tour="skip">Geç</button><button class="btn sm" data-tour="next">${tl?'Başlayalım':'İleri'}</button></div>`;el.classList.add('show');
  const W=innerWidth,H=innerHeight,cw=Math.min(300,W-24),ch=el.offsetHeight||150;let x=r.right+12,y=r.top;if(x+cw>W-12){x=r.left-cw-12}if(x<12){x=Math.max(12,Math.min(W-cw-12,r.left));y=r.bottom+12}if(y+ch>H-12)y=Math.max(12,r.top-ch-12);el.style.left=x+'px';el.style.top=y+'px';el.style.width=cw+'px'}
 document.body.insertAdjacentHTML('beforeend','<div id="tourh"></div><div id="tourc"></div>');
 $('#tourc').addEventListener('click',e=>{const b=e.target.closest('[data-tour]');if(!b)return;if(b.dataset.tour==='skip'){tourI=TOUR.length}tourNext()});
@@ -4336,7 +4339,7 @@ function renderBkBtn(){const b=$('#bkBtn');if(!b)return;const st=ls.get('brk',nu
 if(IN_APP){$('#bkBtn')?.remove();document.body.classList.add('inapp')}else $('#bkBtn').onclick=()=>brokerDlg();renderBkBtn();
 
 // ---- üst çubuğu ekrana sığdır (taşan düğmeler "⋯" menüsüne)
-function fitTop(){const t=$('#top');if(!t)return;for(let k=1;k<=9;k++)t.classList.remove('f'+k);for(let k=1;k<=9&&t.scrollWidth>t.clientWidth+1;k++)t.classList.add('f'+k)}
+function fitTop(){const t=$('#top');if(!t)return;for(let k=1;k<=11;k++)t.classList.remove('f'+k);for(let k=1;k<=11&&t.scrollWidth>t.clientWidth+1;k++)t.classList.add('f'+k)}
 addEventListener('resize',()=>{clearTimeout(fitTop.t);fitTop.t=setTimeout(fitTop,80)});setTimeout(fitTop,50);setTimeout(fitTop,1200);
 $('#topMore').onclick=e=>{const t=$('#top'),h=id=>{const b=$('#'+id);return b&&getComputedStyle(b).display==='none'},it=[];
  if(h('cmdBtn'))it.push({t:'Her şeyi ara',ic:'search',f:()=>$('#cmdBtn').click()});if(h('alarmBtn'))it.push({t:'Alarm oluştur',ic:'alarm',f:()=>$('#alarmBtn').click()});if(h('bkBtn'))it.push({t:'Borsa bağla',ic:'wallet',f:()=>$('#bkBtn').click()});if(h('demoBtn'))it.push({t:'Demo hesap',ic:'wallet',f:()=>$('#demoBtn').click()});if(h('layBtn'))it.push({t:'Düzen (çoklu grafik)',ic:'lay4',f:()=>$('#layBtn').click()});if(h('cfgBtn'))it.push({t:'Grafik ayarları',ic:'gear',f:()=>$('#cfgBtn').click()});
@@ -4347,6 +4350,7 @@ $('#topMore').onclick=e=>{const t=$('#top'),h=id=>{const b=$('#'+id);return b&&g
  if(h('favBtn'))it.push({t:'Favori araçlar çubuğu',ic:'star',f:()=>$('#favBtn').click()});
  if(h('shotBtn'))it.push({t:'Ekran görüntüsü',ic:'camera',f:()=>$('#shotBtn').click()});
  if(h('fsBtn'))it.push({t:'Tam ekran',ic:'full',f:()=>$('#fsBtn').click()});
+ if(h('shareBtn'))it.unshift({t:'Paylaş',ic:'share',f:()=>$('#shareBtn').click()});if(h('prfBtn'))it.unshift({t:'Profilim',ic:'user',f:()=>$('#prfBtn').click()});
  openPop(e.currentTarget,it)};
 
 document.addEventListener('click',e=>{if(e.target.closest('[data-myadd]')){closeModal('mInd');setTimeout(()=>myEditor(),30)}});
