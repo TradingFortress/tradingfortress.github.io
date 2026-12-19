@@ -377,7 +377,7 @@ aside.wide .wr,aside.wide .wlh2{grid-template-columns:4px 22px minmax(0,1fr) 80p
  #app{grid-template-columns:minmax(0,1fr);grid-template-rows:44px minmax(0,1fr) 42px 40px}
  #tools{grid-row:3;flex-direction:row;border:0;border-top:1px solid var(--ln);padding:0 4px;overflow-x:auto;overflow-y:hidden}
  .tsep{width:1px;height:24px;margin:0 4px}
- aside{position:fixed;left:0;right:0;top:88px;bottom:48px;z-index:20;display:none;border:0}
+ aside{position:fixed;left:0;right:0;top:88px;bottom:40px;z-index:20;display:none;border:0}
  aside.show{display:flex}
  #app.noside aside.show{display:flex}
  #sideIcons{position:fixed;left:0;right:0;top:44px;height:44px;z-index:21;flex-direction:row;justify-content:space-around;display:none;border:0;border-bottom:1px solid var(--ln)}
@@ -747,6 +747,12 @@ svg.i.dx .d{fill:currentColor;fill-opacity:.14;stroke:none;transition:fill-opaci
 .lg .ir.tap .ib button{width:34px;height:34px;border-radius:8px}
 .lg .ir.tap .ib button svg{width:17px;height:17px}
 #bot [data-help]{display:none}
+#dtb{bottom:50px;max-width:calc(100vw - 12px)}
+#dtb .dsw{display:none}
+#dtb :is([data-da=del],[data-da=copy],[data-da=lock],[data-da=cfg],[data-da=edit],[data-da=alarm]){order:-1}
+#dtb [data-da=del]{color:#f23645}
+#dtb button{height:38px;min-width:38px}
+#dtb button svg{width:18px;height:18px}
 .lg .ir.tap{background:color-mix(in srgb,var(--pn) 80%,transparent);border-radius:6px;padding:1px 4px}
  .qt{margin-top:4px!important;gap:5px!important}
  .qt button{min-width:62px!important;padding:2px 8px 4px!important;border-radius:7px!important;font-size:8.5px!important;box-shadow:0 2px 0 rgba(0,0,0,.35)!important}
@@ -761,7 +767,7 @@ svg.i.dx .d{fill:currentColor;fill-opacity:.14;stroke:none;transition:fill-opaci
  .lg{font-size:11px;top:4px;left:6px}
  .lg .nm{font-size:12px}
  .lg .lgc{font-size:11px;padding:2px 8px;margin-top:3px}
- #bot{height:28px}#bot button{height:22px;font-size:11.5px;padding:0 7px}
+ #bot{height:34px}#bot button{height:30px;min-width:34px;justify-content:center;font-size:12.5px;padding:0 8px;border-radius:7px}
  #bot .lwc{font-size:9px;opacity:.6}
  #mtabs button{font-size:13px}
  .plg{font-size:11px}
@@ -3990,6 +3996,7 @@ $('#demoBtn').onclick=()=>{setSide('trade');setMob('side')};
 $('#brand').innerHTML='<i class="bmk">'+logoSvg(17)+'</i><span class="bnm">Trading<b>Fortress</b></span>';paintIcons();renderTfFav();renderTools();renderBot();try{renderTpan()}catch(e){}tickClock();renderAlarms();
 applyThemeUI();applyWall();
 if(ls.get('sideOpen',innerWidth>=1100)===false&&innerWidth>=700)$('#app').classList.add('noside');setSide(S.side,'init');
+ {let wasM=innerWidth<700;addEventListener('resize',()=>{const m=innerWidth<700;if(wasM&&!m&&ls.get('sideOpen',innerWidth>=1100)===false){$('#app').classList.add('noside');$$('#sideIcons [data-sp]').forEach(b=>b.classList.remove('on'))}wasM=m})}
 applyUI();applyLayout();mkMain();rebuildInds();setTool(S.cursor);updUndo();loop();renderFav();updDemoBtn();
 (async()=>{await loadSymbols();renderWl();renderDet();await loadChart();openTicker('F');openTicker('S');openLiq();updWl();await shareOpenFromHash();setTimeout(()=>{if(!S.shared&&!welcome())tour()},1200)})();
 // ---------------- v5: komut paleti (Ctrl+K) ----------------
