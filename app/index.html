@@ -781,6 +781,28 @@ svg.i.dx .d{fill:currentColor;fill-opacity:.14;stroke:none;transition:fill-opaci
 .fibr .frX{color:var(--mu);width:22px;height:22px;border-radius:5px}.fibr .frX:hover{background:var(--hv);color:var(--dn)}
 .fibb{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.fibb .btn{padding:5px 9px;font-size:12px}
 @media(max-width:700px){.fibrows{grid-template-columns:1fr}}
+
+/* ---- telefon: TradingView mobil gibi tam ekran paneller, daha okunur listeler ---- */
+@media(max-width:700px){
+ .modal{padding:0!important;align-items:flex-end}
+ .modal .box{width:100%!important;max-width:100%!important;max-height:92dvh!important;border-radius:16px 16px 0 0!important;border-left:0;border-right:0;border-bottom:0;padding-bottom:env(safe-area-inset-bottom)}
+ .modal .box.xl,.modal .box.bxl,#mInd .box{height:100dvh;max-height:100dvh!important;border-radius:0!important;border:0}
+ .modal .mh{padding:12px 12px 10px;padding-top:max(12px,env(safe-area-inset-top));font-size:16px}
+ .modal .mh button{width:40px;height:40px}
+ .modal .mf{padding-bottom:max(12px,env(safe-area-inset-bottom))}
+ .modal .mf .btn{min-height:42px;flex:1}
+ .fld{grid-template-columns:minmax(0,1fr);gap:4px}
+ .fld input,.fld select,.fld textarea{min-height:40px;font-size:16px}
+ .sbx input{font-size:16px}
+ .iact,.ir2{min-height:56px}
+ .iact .it b,.ir2 .it b{white-space:normal!important;display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.25}
+ .iab{width:40px;height:40px}
+ .lg{background:color-mix(in srgb,var(--bg) 90%,transparent);border-radius:8px;padding:3px 7px 4px;max-width:calc(100% - 76px)}
+ .lg .ir{line-height:1.35}
+ #top .hb,#tools .tb{min-width:40px}
+}
+@media(pointer:coarse){.sbx kbd,#cmdBtn kbd{display:none}}
+@media(max-width:700px){#symLbl{display:none!important}}
 </style>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6229485298648758" crossorigin="anonymous"></script>
 <script>(function(){function z(){var e=document.scrollingElement||document.documentElement;if(e.scrollTop||e.scrollLeft){e.scrollTop=0;e.scrollLeft=0}if(document.body.scrollTop||document.body.scrollLeft){document.body.scrollTop=0;document.body.scrollLeft=0}var a=document.getElementById('app');if(a&&(a.scrollTop||a.scrollLeft)){a.scrollTop=0;a.scrollLeft=0}}addEventListener('scroll',z,true);addEventListener('resize',z);document.addEventListener('DOMContentLoaded',z);setInterval(z,1000)})();</script></head>
@@ -2238,39 +2260,76 @@ function renderPrfBtn(){const b=$('#prfBtn');if(b)b.innerHTML=prfAv(null,26)}
 const CL=(()=>{
  const IN_APP=!!(window.ReactNativeWebView||window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.tf||/TradingFortressApp/i.test(navigator.userAgent)||/kaynak=ios/.test(location.search));
  const CFG={apiKey:'AIzaSyByft0LPtFcbrmdXrcEiN-SVneiBwfKqC4',authDomain:'tradingfortress-acc53.firebaseapp.com',projectId:'tradingfortress-acc53',storageBucket:'tradingfortress-acc53.firebasestorage.app',messagingSenderId:'1018783612811',appId:'1:1018783612811:web:29a9097bdbb966b965b98e'};
- const U='https://www.gstatic.com/firebasejs/10.12.2/',SK='tf_cloud',CH=250000,SKIP=new Set(['otc_brk']);
+ const U='https://www.gstatic.com/firebasejs/10.12.2/',SK='tf_cloud',MK='tf_mt',CH=250000,SKIP=new Set(['otc_brk']);
  const DEV=(()=>{try{let d=localStorage.getItem('tf_dev');if(!d){d=Math.random().toString(36).slice(2,12);localStorage.setItem('tf_dev',d)}return d}catch(_){return 'x'}})();
  const meta=()=>{try{return JSON.parse(localStorage.getItem(SK)||'null')}catch(_){return null}};
  const setMeta=m=>{try{m?localStorage.setItem(SK,JSON.stringify(m)):localStorage.removeItem(SK)}catch(_){}};
- const snap=()=>{const d={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('otc_')&&!SKIP.has(k))d[k]=localStorage.getItem(k)}return d};
+ // her anahtarın son değişme zamanı (cihazlar arası birleştirme için); silinen anahtar da zamanıyla tutulur
+ let MT={};try{MT=JSON.parse(localStorage.getItem(MK)||'{}')||{}}catch(_){MT={}}
+ let applying=false,mtT=null;const saveMT=()=>{if(mtT)return;mtT=setTimeout(()=>{mtT=null;try{localStorage.setItem(MK,JSON.stringify(MT))}catch(_){}},300)};
+ const isK=k=>typeof k==='string'&&k.startsWith('otc_')&&!SKIP.has(k);
+ try{const P=Storage.prototype,oS=P.setItem,oR=P.removeItem;
+  P.setItem=function(k,v){if(this===localStorage&&!applying&&isK(k)&&this.getItem(k)!==String(v)){MT[k]=Date.now();saveMT()}return oS.apply(this,arguments)};
+  P.removeItem=function(k){if(this===localStorage&&!applying&&isK(k)&&this.getItem(k)!=null){MT[k]=Date.now();saveMT()}return oR.apply(this,arguments)}}catch(_){}
+ const snap=()=>{const d={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(isK(k))d[k]=localStorage.getItem(k)}return d};
  const ser=d=>JSON.stringify(Object.keys(d).sort().reduce((o,k)=>(o[k]=d[k],o),{}));
  const hash=s=>{let h=5381;for(let i=0;i<s.length;i++)h=((h*33)^s.charCodeAt(i))>>>0;return h.toString(36)+'.'+s.length};
  const TRIVIAL=/^otc_(lang|welcomed|tourDone|notAsked|logoBad|adHideUntil|hintMulti|tpSeen)$/;
- let fb=null,user=null,busy=false,tick=null,frozen=false;
+ // cihaza özel (senkronlanmayan) arayüz anahtarları: telefon ve bilgisayar birbirinin panel düzenini bozmasın
+ const LOCALK=/^otc_(syncAsk|sideOpen|side|tpOpen|tpMin|tpH|tpTab|lay|mcs|ui|favOn|welcomed|tourDone|notAsked|hintMulti|tpSeen|adHideUntil|logoBad|pushHad|pushAck)$/;
+ let fb=null,user=null,busy=false,tick=null,poll=null,frozen=false,needReload=false;
  async function load(){if(fb)return fb;const[a,au,fs]=await Promise.all([import(U+'firebase-app.js'),import(U+'firebase-auth.js'),import(U+'firebase-firestore.js')]);const app=a.initializeApp(CFG);fb={au,fs,auth:au.getAuth(app),db:fs.getFirestore(app)};return fb}
  const dref=(...p)=>fb.fs.doc(fb.db,'users',user.uid,...p);
  async function head(){const m=await fb.fs.getDoc(dref());return m.exists()?m.data():null}
  async function body(md){const ps=await Promise.all(Array.from({length:md.n||0},(_,i)=>fb.fs.getDoc(dref('c',String(i)))));return ps.map(p=>p.exists()?p.data().s:'').join('')}
+ // buluttaki veri: yeni biçim {v:2,d:{anahtar:değer},t:{anahtar:zaman}} ; eski biçim düz {anahtar:değer}
+ function parse(md,s){let o;try{o=JSON.parse(s)}catch(_){return null}if(o&&o.v===2&&o.d){const t={};Object.keys(o.d).forEach(k=>t[k]=+(o.t||{})[k]||md.at||1);Object.keys(o.t||{}).forEach(k=>{if(!(k in t))t[k]=+o.t[k]||0});return{d:o.d,t}}const t={};Object.keys(o||{}).forEach(k=>t[k]=md.at||0);return{d:o||{},t}}
+ const syncable=k=>isK(k)&&!LOCALK.test(k);
+ // birleştir: her anahtarda en son değişen kazanır (silme de bir değişikliktir)
+ function merge(R){const L=snap(),keys=new Set([...Object.keys(L),...Object.keys(R.d),...Object.keys(R.t)]),ch=[];
+  keys.forEach(k=>{if(!syncable(k))return;const rt=+R.t[k]||0,lt=+MT[k]||0;if(rt>lt){const rv=k in R.d?R.d[k]:null,lv=k in L?L[k]:null;if(rv!==lv)ch.push([k,rv]);MT[k]=rt}});
+  if(ch.length){applying=true;try{ch.forEach(([k,v])=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(_){}})}finally{applying=false}}
+  try{localStorage.setItem(MK,JSON.stringify(MT))}catch(_){}return ch.map(c=>c[0])}
+ function payload(){const d={},t={};const L=snap();Object.keys(L).forEach(k=>{if(syncable(k)){d[k]=L[k];t[k]=+MT[k]||0}});Object.keys(MT).forEach(k=>{if(syncable(k)&&!(k in d))t[k]=+MT[k]||0});return{d,t}}
+ const dataHash=()=>hash(ser(payload().d));
+ // değişen anahtarları sayfayı yenilemeden uygula; uygulanamayan varsa geri dönüşte yenile
+ function live(keys){if(!keys.length)return;let rest=false,dr=false;
+  keys.forEach(k=>{if(k.startsWith('otc_d_')){if(typeof S!=='undefined'&&k==='otc_d_'+S.key)dr=true}else if(k==='otc_alarms'){try{S.alarms=ls.get('alarms',[]);if(typeof dirty==='function')dirty()}catch(_){rest=true}}else rest=true});
+  if(dr){try{if(!S.shared){loadDraws();if(typeof renderObj==='function')renderObj()}}catch(_){rest=true}}
+  if(dr&&!rest)toast('Çizimler güncellendi','Diğer cihazındaki değişiklikler geldi.','',2200);
+  if(rest){needReload=true;if(document.visibilityState==='hidden')return;toast('Hesabındaki veriler güncellendi','Sayfa yenileniyor…','',1500);frozen=true;try{ls.set=()=>{}}catch(_){}setTimeout(()=>location.reload(),900)}}
  async function push(force){
-  if(!user||busy||frozen)return;const s=ser(snap()),h=hash(s),mm=meta()||{};if(!force&&mm.h===h)return;busy=true;
-  try{const n=Math.max(1,Math.ceil(s.length/CH)),b=fb.fs.writeBatch(fb.db);for(let i=0;i<n;i++)b.set(dref('c',String(i)),{s:s.slice(i*CH,(i+1)*CH)});for(let i=n;i<(mm.n||0);i++)b.delete(dref('c',String(i)));
+  if(!user||busy||frozen)return;let mm=meta()||{};const h0=dataHash();if(!force&&mm.h===h0)return;busy=true;
+  try{let md=null;try{md=await head()}catch(_){}
+   if(md&&md.h!==mm.h&&md.dev!==DEV){const R=parse(md,await body(md));if(R){const ch=merge(R);mm={...mm,at:md.at,h:md.h};setMeta({...mine(),...mm});if(ch.length){busy=false;live(ch);if(frozen)return;busy=true}}}
+   const P=payload(),s=JSON.stringify({v:2,d:P.d,t:P.t}),h=hash(ser(P.d));if(!force&&md&&md.h===h){setMeta({...mine(),at:md.at,h,n:md.n});return}
+   const n=Math.max(1,Math.ceil(s.length/CH)),b=fb.fs.writeBatch(fb.db);for(let i=0;i<n;i++)b.set(dref('c',String(i)),{s:s.slice(i*CH,(i+1)*CH)});for(let i=n;i<(md?.n||mm.n||0);i++)b.delete(dref('c',String(i)));
    const at=Date.now();b.set(dref(),{at,dev:DEV,n,h,email:user.email||''});await b.commit();setMeta({...mine(),at,h,n})}
   catch(e){console.warn('Bulut kaydı yapılamadı',e)}finally{busy=false}}
  const mine=()=>({uid:user.uid,email:user.email||'',name:user.displayName||'',photo:user.photoURL||''});
- function apply(md,s){let d;try{d=JSON.parse(s)}catch(_){return false}frozen=true;try{ls.set=()=>{}}catch(_){}
-  const rm=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('otc_')&&!SKIP.has(k)&&!(k in d))rm.push(k)}rm.forEach(k=>localStorage.removeItem(k));
-  Object.entries(d).forEach(([k,v])=>{if(k.startsWith('otc_')&&!SKIP.has(k))try{localStorage.setItem(k,v)}catch(_){}});
+ // tam değiştirme (yalnızca "Hesaptaki verileri bu cihaza yükle" düğmesi için)
+ function apply(md,s){const R=parse(md,s);if(!R)return false;frozen=true;try{ls.set=()=>{}}catch(_){}
+  applying=true;try{const rm=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(syncable(k)&&!(k in R.d))rm.push(k)}rm.forEach(k=>localStorage.removeItem(k));
+   Object.entries(R.d).forEach(([k,v])=>{if(syncable(k))try{localStorage.setItem(k,v)}catch(_){}})}finally{applying=false}
+  Object.assign(MT,R.t);try{localStorage.setItem(MK,JSON.stringify(MT))}catch(_){}
   setMeta({...mine(),at:md.at,h:md.h,n:md.n});toast('Hesabındaki veriler yüklendi','Sayfa yenileniyor…','',1500);setTimeout(()=>location.reload(),900);return true}
- async function pullIfNewer(){if(!user||busy||frozen)return;try{const md=await head(),mm=meta()||{};if(md&&md.h!==mm.h&&md.dev!==DEV&&md.at>(mm.at||0)){apply(md,await body(md))}}catch(e){console.warn(e)}}
- function startLoop(){if(tick)return;tick=setInterval(()=>push(),15000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')push();else pullIfNewer()})}
+ async function pullIfNewer(){if(!user||busy||frozen)return;busy=true;let ch=[];try{const md=await head(),mm=meta()||{};if(md&&md.h!==mm.h&&md.dev!==DEV){const R=parse(md,await body(md));if(R){ch=merge(R);setMeta({...mine(),...mm,at:md.at,h:md.h,n:md.n})}}}catch(e){console.warn(e)}finally{busy=false}
+  if(ch.length)live(ch);if(!frozen&&dataHash()!==(meta()||{}).h)push()}
+ function startLoop(){if(tick)return;tick=setInterval(()=>push(),15000);poll=setInterval(()=>{if(document.visibilityState==='visible')pullIfNewer()},20000);
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')push();else{if(needReload&&!frozen){frozen=true;location.reload();return}pullIfNewer()}});addEventListener('focus',()=>pullIfNewer())}
  async function onUser(u){
   if(!u){user=null;if(meta())setMeta(null);renderPrfBtn();return}
   user=u;const mm=meta();let md=null;try{md=await head()}catch(e){console.warn(e);toast('Hesap','Bulut verilerine ulaşılamadı, daha sonra tekrar denenecek.','',4000)}
-  if(mm&&mm.uid===u.uid){setMeta({...mm,...mine()});if(md&&md.h!==mm.h&&md.at>(mm.at||0)&&md.dev!==DEV){if(apply(md,await body(md)))return}startLoop();push();renderPrfBtn();return}
-  const local=snap(),hasLocal=Object.keys(local).some(k=>!TRIVIAL.test(k));
+  if(mm&&mm.uid===u.uid){setMeta({...mm,...mine()});startLoop();renderPrfBtn();await pullIfNewer();return}
   if(!md){setMeta(mine());await push(true);startLoop();toast('Giriş yapıldı','Bu cihazdaki verilerin hesabına kaydedildi.','',3500);renderPrfBtn();return}
-  if(hash(ser(local))===md.h){setMeta({...mine(),at:md.at,h:md.h,n:md.n});startLoop();toast('Giriş yapıldı','Verilerin hesabınla senkron.','',3000);renderPrfBtn();return}
-  apply(md,await body(md))}
+  // bu cihazda ilk giriş: hesaptaki verilerle bu cihazdakileri birleştir (hiçbiri kaybolmaz)
+  const R=parse(md,await body(md));if(!R){startLoop();return}
+  const L=snap();Object.keys(L).forEach(k=>{if(syncable(k)&&!MT[k])MT[k]=TRIVIAL.test(k)?1:0});// bu cihazın eski verisi: hesaptaki aynı anahtar varsa o kazanır
+  applying=true;let ch=[];try{Object.entries(R.d).forEach(([k,v])=>{if(syncable(k)&&L[k]!==v&&!(+MT[k]>(+R.t[k]||0))){ch.push(k);localStorage.setItem(k,v);MT[k]=+R.t[k]||Date.now()}})}finally{applying=false}
+  try{localStorage.setItem(MK,JSON.stringify(MT))}catch(_){}
+  setMeta({...mine(),at:md.at,h:md.h,n:md.n});startLoop();renderPrfBtn();
+  if(ch.length){frozen=true;try{ls.set=()=>{}}catch(_){}toast('Giriş yapıldı','Hesabındaki çizim ve ayarlar bu cihaza geldi. Sayfa yenileniyor…','',1800);setTimeout(()=>{frozen=false;push(true).finally(()=>location.reload())},600)}
+  else{toast('Giriş yapıldı','Verilerin hesabınla senkron.','',3000);push()}}
  async function init(){try{sessionStorage.removeItem('tf_rd')}catch(_){}if(IN_APP)return;if(!meta())await new Promise(r=>setTimeout(r,1500));try{await load();if(watching)return;watching=true;fb.au.onAuthStateChanged(fb.auth,onUser)}catch(e){console.warn('Hesap yüklenemedi',e)}}
  let watching=false;
  async function login(){if(IN_APP)return;try{await load();if(!watching){watching=true;fb.au.onAuthStateChanged(fb.auth,u=>{if(u||user)onUser(u)})}const p=new fb.au.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});
@@ -2306,6 +2365,8 @@ function profileDlg(){const p=PRF(),st=['Scalper','Günlük (day trader)','Swing
 
 myRegister();
 CL.init();
+setTimeout(()=>{try{if(innerWidth>700||CL.on()||/TradingFortressApp/i.test(navigator.userAgent)||window.ReactNativeWebView||localStorage.getItem('otc_syncAsk'))return;if(document.querySelector('.modal.show'))return;localStorage.setItem('otc_syncAsk','1');
+ dialog('Çizimlerin her cihazda aynı olsun','<p style="margin:0;line-height:1.55">Bilgisayarda yaptığın çizimler, göstergeler ve alarmlar telefonda da görünsün istiyorsan Google ile giriş yap. Aynı hesapla girdiğin her cihazda otomatik olarak aynı gelir.</p>',[{t:'Şimdi değil',cls:'g'},{t:'Google ile giriş yap',f:()=>CL.login()}],'md')}catch(_){}},9000);
 
 Object.assign(DEF.cand,{n:'Mum Formasyonları (yutan, çekiç, yıldız, harami, 3 asker, doji… 20+)',p:{...DEF.cand.p,har:true,pierce:true,sold:true,tw:false,maru:false,more:false}});
 DEF.cand.inp=[{k:'bars',t:'int',l:'Taranacak mum sayısı'},{g:'Formasyonlar'},{k:'eng',t:'bool',l:'Yutan (engulfing)'},{k:'ham',t:'bool',l:'Çekiç / Kayan yıldız'},{k:'more',t:'bool',l:'Asılı adam / Ters çekiç'},{k:'star',t:'bool',l:'Sabah / Akşam yıldızı'},{k:'har',t:'bool',l:'Harami'},{k:'pierce',t:'bool',l:'Delen / Kara bulut'},{k:'sold',t:'bool',l:'Üç beyaz asker / Üç kara karga'},{k:'tw',t:'bool',l:'Cımbız dip / tepe'},{k:'maru',t:'bool',l:'Marubozu'},{k:'doji',t:'bool',l:'Doji (yusufçuk, mezar taşı)'}];
