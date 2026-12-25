@@ -3570,6 +3570,10 @@ function techAlarmDlg(edit){const k=edit?edit.k:S.key,a=edit||{c:'rsiUp',a:14,b:
  const up=()=>{const g=TCOND[$('#tC').value][1];$('#tAf').style.display=g==='macd'?'none':'';$('#tBf').style.display=g==='ema2'?'':'none';$('#tLf').style.display=g==='rsi'?'':'none';$('#tAl').textContent=g==='ema2'?'Hızlı EMA':g==='rsi'?'RSI periyodu':'EMA periyodu';
   if(!edit){const d={rsi:[14,null,/Up$/.test($('#tC').value)?70:30],ema2:[50,200],ema1:[20]}[g];if(d){$('#tA').value=d[0];if(d[1])$('#tB').value=d[1];if(d[2])$('#tL').value=d[2]}}};
  setTimeout(()=>{const c=$('#tC');if(c){c.addEventListener('change',up);up()}},20)}
+// ---- yeni sürüm kontrolü: site güncellenince açık sayfalar eski sürümde kalmasın ----
+const TF_BUILD='2026-12-26a';
+let tfNewShown=false;async function tfVerCheck(){if(tfNewShown||document.hidden)return;try{const t=await(await fetch('./?vc='+Date.now(),{cache:'no-store'})).text(),m=t.match(/TF_BUILD='([^']+)'/);if(m&&m[1]!==TF_BUILD){tfNewShown=true;toast('Yeni sürüm hazır','Düzeltmeler ve yeni özellikler geldi. Sayfa yenileniyor…','',4000);setTimeout(()=>{if(!S.pending&&!S.drag&&!document.querySelector('.modal.show'))location.reload();else tfNewShown=false},4000)}}catch(_){}}
+setInterval(tfVerCheck,5*60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(tfVerCheck,1500)});
 const notPerm=()=>!('Notification'in window)?'none':Notification.permission;
 let swReg=null;try{if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('../sw.js',{scope:'../'}).then(r=>swReg=r).catch(()=>{})}catch(e){}
 
