@@ -2864,7 +2864,7 @@ document.addEventListener('keydown',e=>{const q=$('#q');if(!$('#mSym').classList
 function qItems(){const raw=trN($('#q').value.trim()),q=$('#q').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');
  let a=S.syms.filter(s=>(!qM||s.cat===qM)&&(!qE||EXN[s.m]===qE)&&(!q||s.s.includes(q)||(raw.length>2&&s.nm&&trN(s.nm).includes(raw))));
  const STB=/^(USDC|USDT|FDUSD|TUSD|USDP|DAI|BUSD|USD1|USDE|RLUSD|PYUSD|EUR|EURI|AEUR|XUSD|BFUSD)$/,vol=s=>(S.tick[s.k]?.q||0)*(/USD/.test(s.q)?1:.3)*(s.m==='F'||s.m==='S'?1.3:1)*(STB.test(s.b)?.02:1);
- a.sort((x,y)=>{if(q){const ex=(x.b===q?2:x.s.startsWith(q)?1:0),ey=(y.b===q?2:y.s.startsWith(q)?1:0);if(ex!==ey)return ey-ex}return vol(y)-vol(x)});return a.slice(0,100)}
+ a.sort((x,y)=>{if(q){const ex=(x.s===q&&!x.hid?3:x.b===q?2:x.s.startsWith(q)?1:0),ey=(y.s===q&&!y.hid?3:y.b===q?2:y.s.startsWith(q)?1:0);if(ex!==ey)return ey-ex}return vol(y)-vol(x)});return a.slice(0,100)}
 $('#q').addEventListener('input',()=>{qSel=0;renderQ()});
 $('#qex').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;qE=b.dataset.e;$$('#qex button').forEach(x=>x.classList.toggle('on',x===b));qSel=0;renderQ()});
 $('#qtab').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;qM=b.dataset.m;$$('#qtab button').forEach(x=>x.classList.toggle('on',x===b));qSel=0;renderQ()});
