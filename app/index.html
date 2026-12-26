@@ -2618,7 +2618,9 @@ const EXL={
   addSyms(L);EXT.BG(t)},
  US:async()=>{addSyms([...USL.map(([c,n])=>({k:'US:'+c,s:c.replace('-','.'),id:c,b:c.replace('-','.'),q:'USD',m:'US',prec:2,cat:/ETF|iShares|SPDR|Invesco/.test(n)?'fund':'stock',nm:n})),...IDXL.map(([y,c,n])=>({k:'US:'+c,s:c,id:y,b:c,q:'USD',m:'US',prec:2,cat:'index',nm:n}))])},
  FX:async()=>{addSyms(FXL.map(p=>({k:'FX:'+p,s:p,id:FXY(p),b:p.slice(0,3),q:p.slice(3),m:'FX',prec:/JPY|HUF|TRY|MXN|ZAR|NOK|SEK|CNH|HKD/.test(p.slice(3))?(p.slice(3)==='JPY'?3:4):/XAU/.test(p)?2:/XAG/.test(p)?3:5,cat:/^X(AU|AG)/.test(p)?'commodity':'forex',nm:/^XAU/.test(p)?'Altın / ABD doları':/^XAG/.test(p)?'Gümüş / ABD doları':tradName(p,'forex')})))},
- BI:async()=>{const l=await getJSON(`${BIW}/bist/list`);if(!Array.isArray(l))return;addSyms(l.map(([c,n,ix])=>({k:'BI:'+c,s:c,id:c,b:c,q:'TRY',m:'BI',prec:2,cat:'bist',nm:ix?n:biName(n),ix:!!ix})));
+ BI:async()=>{let l=null;for(const u of[`${BIW}/bist/list`,`${PYW}/bist/list`]){try{const j=await getJSON(u);if(Array.isArray(j)&&j.length>100){l=j;break}}catch(_){}}
+  if(l){try{localStorage.setItem('tf_bistL',JSON.stringify(l))}catch(_){}}else{try{l=JSON.parse(localStorage.getItem('tf_bistL')||'null')}catch(_){}}
+  if(!Array.isArray(l))l=BIPOP.map(c=>[c,c,/^X/.test(c)?1:0]);addSyms(l.map(([c,n,ix])=>({k:'BI:'+c,s:c,id:c,b:c,q:'TRY',m:'BI',prec:2,cat:'bist',nm:ix?n:biName(n),ix:!!ix})));
   l.forEach(([c,n,ix])=>{for(const m in BICUR){const k=m+':'+c;if(!S.symi.has(k))S.symi.set(k,{k,s:c+'/'+BICUR[m][0],id:c,b:c,q:BICUR[m][0],m,prec:ix?2:4,cat:'bist',nm:ix?n:biName(n),ix:!!ix,hid:1})}});
   const all=l.map(x=>x[0]),pop=new Set(BIPOP),ord=[...BIPOP,...all.filter(c=>!pop.has(c))];for(let i=0;i<ord.length;i+=200)EXT.BI(ord.slice(i,i+200)).then(()=>{if($('#mSym').classList.contains('show'))renderQ()}).catch(()=>{})}};
 const EXT={
@@ -2629,8 +2631,8 @@ const EXT={
   (a.data||[]).forEach(t=>{S.tick['OK:'+t.instId]=tick2(+t.last,+t.open24h,+t.high24h,+t.low24h,+t.volCcy24h*+t.last)});(b.data||[]).forEach(t=>{S.tick['OKS:'+t.instId]=tick2(+t.last,+t.open24h,+t.high24h,+t.low24h,+t.volCcy24h)})},
  BG:j=>(j.data||[]).forEach(t=>{S.tick['BG:'+t.symbol]=tick2(+t.lastPr,+t.open24h,+t.high24h,+t.low24h,+t.quoteVolume)}),
  BI:async c=>{if(!c.length)return;const j=await getJSON(`${BIW}/bist/q?s=${[...c,'USDTRY','EURTRY'].join(',')}`)||{};S.fx=S.fx||{};for(const m in BICUR){const f=j[BICUR[m][1]];if(f&&+f.c>0)S.fx[BICUR[m][0]]=+f.c;delete j[BICUR[m][1]]}for(const[k,t]of Object.entries(j))if(t&&isFinite(t.c)){const p=S.tick['BI:'+k],c=+t.c;S.tick['BI:'+k]=tick2(c,+t.o,Math.max(+t.h||c,p&&p.o===+t.o?p.h:c,c),Math.min(+t.l||c,p&&p.o===+t.o?p.l:c,c),Math.max((+t.v||0)*c,p&&p.o===+t.o?p.q||0:0));for(const m in BICUR){const r=S.fx[BICUR[m][0]],b=S.tick['BI:'+k];if(r&&b)S.tick[m+':'+k]={...b,c:b.c/r,o:b.o/r,h:b.h/r,l:b.l/r,q:b.q/r}}}}};
-let exLoaded=false;
-async function loadOtherEx(){await Promise.allSettled(Object.entries(EXL).map(([m,f])=>f().catch(()=>{})));fillNames();exLoaded=true;
+let exLoaded=false,exStarted=false,wkFail=0;
+async function loadOtherEx(){if(exStarted)return;exStarted=true;await Promise.allSettled(Object.entries(EXL).map(([m,f])=>f().then(()=>{if($('#mSym').classList.contains('show'))renderQ()}).catch(()=>{if(/^(BI|US|FX)$/.test(m))wkWarn()})));fillNames();exLoaded=true;
  if($('#mSym').classList.contains('show'))renderQ();renderWl();if(!isBin(S.key))renderDet()}
 async function pollEx(){if(!exLoaded||document.hidden)return;const used=new Set([S.key,...S.wl,...S.cmp].map(k=>mk(k).m));
  try{if(used.has('BY')||used.has('BYS')){const[a,b]=await Promise.all([getJSON('https://api.bybit.com/v5/market/tickers?category=linear'),getJSON('https://api.bybit.com/v5/market/tickers?category=spot')]);EXT.BY(a);EXT.BYS(b)}
@@ -2662,7 +2664,10 @@ const BNA=m=>({tf:Object.fromEntries(['1m','3m','5m','15m','30m','1h','2h','4h',
  ws(id,tf,cb){const h={dead:false,ws:null,onclose:null,close(){this.dead=true;try{this.ws.close()}catch(e){}}};const go=()=>{if(h.dead)return;const w=new WebSocket(`${WSB[m]}${id.toLowerCase()}@kline_${tf}`);h.ws=w;w.onopen=()=>h.onlive&&h.onlive();
   w.onmessage=e=>{let k;try{k=JSON.parse(e.data).k}catch(_){return}if(k)cb({time:k.t/1000,open:+k.o,high:+k.h,low:+k.l,close:+k.c,volume:+k.v,tb:+k.V})};w.onclose=()=>{if(!h.dead)setTimeout(go,3000)}};go();return h}});
 // ---- Borsa İstanbul (Yahoo Finance, ~15 dk gecikmeli; TradingFortress veri aracısı üzerinden) ----
-const BIW='https://tf-veri.karamanemirhan764.workers.dev';
+// Veri sunucuları kendi alan adımızda (workers.dev bazı internet sağlayıcılarında engelli). Ulaşılamazsa eski adrese sessizce düş.
+const WKALT={'veri.tradingfortress.com.tr':'tf-veri.karamanemirhan764.workers.dev','piyasa.tradingfortress.com.tr':'tf-piyasa.karamanemirhan764.workers.dev','alarm.tradingfortress.com.tr':'tf-alarm.karamanemirhan764.workers.dev'};
+(()=>{const _f=window.fetch.bind(window);window.fetch=async(u,o)=>{try{return await _f(u,o)}catch(e){const s=typeof u==='string'?u:(u&&u.url)||'',m=s.match(/^https:\/\/([a-z]+\.tradingfortress\.com\.tr)\//);if(m&&WKALT[m[1]])return _f(s.replace(m[1],WKALT[m[1]]),typeof u==='string'?o:{method:u.method,headers:u.headers,body:o&&o.body});throw e}}})();
+const BIW='https://veri.tradingfortress.com.tr';
 const BIPOP=['XU100','XU030','THYAO','GARAN','AKBNK','ASELS','KCHOL','SAHOL','EREGL','TUPRS','BIMAS','SISE','YKBNK','ISCTR','FROTO','TOASO','PGSUS','TCELL','TTKOM','TRALT','PETKM','SASA','HEKTS','ARCLK','ENKAI','EKGYO','TAVHL','MGROS','ALARK','ASTOR','KONTR','OYAKC','GUBRF','VAKBN','HALKB','ULKER','AEFES','CCOLA','DOAS','KRDMD'];
 const BIA={tf:{'1m':'1m','5m':'5m','15m':'15m','30m':'30m','1h':'60m','1d':'1d','1w':'1wk','1M':'1mo'},per:1000,
  back:{'1m':7*86400,'5m':59*86400,'15m':59*86400,'30m':59*86400,'60m':729*86400},
@@ -2684,7 +2689,7 @@ const BIX=m=>{const fx=BICUR[m][1];return{tf:BIA.tf,per:BIA.per,back:BIA.back,
 const biName=n=>String(n||'').toLowerCase().replace(/(^|[^a-z0-9])([a-z])/g,(m,p,c)=>p+c.toUpperCase()).replace(/\b(Gmyo|Gyo|Gsyo|Byf)\b/g,x=>x.toUpperCase());
 
 // ---- ABD hisseleri / endeksler (US) ve Forex (FX): TradingFortress piyasa sunucusu (Yahoo) ----
-const PYW='https://tf-piyasa.karamanemirhan764.workers.dev';
+const PYW='https://piyasa.tradingfortress.com.tr';
 const USL=[["AAPL", "Apple"], ["MSFT", "Microsoft"], ["NVDA", "NVIDIA"], ["AMZN", "Amazon"], ["GOOGL", "Alphabet (Google)"], ["META", "Meta Platforms"], ["TSLA", "Tesla"], ["AVGO", "Broadcom"], ["BRK-B", "Berkshire Hathaway"], ["JPM", "JPMorgan Chase"], ["V", "Visa"], ["MA", "Mastercard"], ["LLY", "Eli Lilly"], ["UNH", "UnitedHealth"], ["XOM", "Exxon Mobil"], ["JNJ", "Johnson & Johnson"], ["WMT", "Walmart"], ["PG", "Procter & Gamble"], ["COST", "Costco"], ["HD", "Home Depot"], ["ORCL", "Oracle"], ["NFLX", "Netflix"], ["AMD", "AMD"], ["INTC", "Intel"], ["ADBE", "Adobe"], ["CRM", "Salesforce"], ["KO", "Coca-Cola"], ["PEP", "PepsiCo"], ["MCD", "McDonald's"], ["DIS", "Disney"], ["NKE", "Nike"], ["BA", "Boeing"], ["CSCO", "Cisco"], ["QCOM", "Qualcomm"], ["TXN", "Texas Instruments"], ["IBM", "IBM"], ["PFE", "Pfizer"], ["MRK", "Merck"], ["ABBV", "AbbVie"], ["BAC", "Bank of America"], ["WFC", "Wells Fargo"], ["GS", "Goldman Sachs"], ["MS", "Morgan Stanley"], ["C", "Citigroup"], ["PYPL", "PayPal"], ["UBER", "Uber"], ["ABNB", "Airbnb"], ["SHOP", "Shopify"], ["PLTR", "Palantir"], ["COIN", "Coinbase"], ["MSTR", "MicroStrategy"], ["HOOD", "Robinhood"], ["SNOW", "Snowflake"], ["CRWD", "CrowdStrike"], ["PANW", "Palo Alto Networks"], ["MU", "Micron"], ["ARM", "Arm Holdings"], ["SMCI", "Super Micro Computer"], ["TSM", "TSMC"], ["ASML", "ASML"], ["BABA", "Alibaba"], ["NIO", "NIO"], ["F", "Ford"], ["GM", "General Motors"], ["RIVN", "Rivian"], ["LCID", "Lucid"], ["SBUX", "Starbucks"], ["T", "AT&T"], ["VZ", "Verizon"], ["CVX", "Chevron"], ["CAT", "Caterpillar"], ["GE", "GE Aerospace"], ["LMT", "Lockheed Martin"], ["RTX", "RTX"], ["SPOT", "Spotify"], ["SQ", "Block"], ["RBLX", "Roblox"], ["SNAP", "Snap"], ["DELL", "Dell"], ["SPY", "SPDR S&P 500 ETF"], ["QQQ", "Invesco QQQ (Nasdaq 100)"], ["IWM", "iShares Russell 2000"], ["GLD", "SPDR Gold ETF"], ["SLV", "iShares Silver"], ["TLT", "iShares 20+ Yıl Tahvil"], ["IBIT", "iShares Bitcoin ETF"]],IDXL=[["^GSPC", "SPX", "S&P 500"], ["^NDX", "NDX", "Nasdaq 100"], ["^DJI", "DJI", "Dow Jones"], ["^IXIC", "IXIC", "Nasdaq Bileşik"], ["^RUT", "RUT", "Russell 2000"], ["^VIX", "VIX", "Volatilite Endeksi"], ["^GDAXI", "DAX", "DAX 40 (Almanya)"], ["^FTSE", "UKX", "FTSE 100 (İngiltere)"], ["^N225", "N225", "Nikkei 225 (Japonya)"]],FXL=["EURUSD", "GBPUSD", "USDJPY", "USDCHF", "AUDUSD", "USDCAD", "NZDUSD", "EURGBP", "EURJPY", "GBPJPY", "EURCHF", "AUDJPY", "CADJPY", "CHFJPY", "EURAUD", "EURCAD", "GBPCHF", "GBPAUD", "AUDNZD", "AUDCAD", "USDTRY", "EURTRY", "GBPTRY", "USDCNH", "USDMXN", "USDZAR", "USDSEK", "USDNOK", "USDPLN", "USDSGD", "USDHKD", "XAUUSD", "XAGUSD"];
 const FXY=p=>p==='XAUUSD'?'GC=F':p==='XAGUSD'?'SI=F':p+'=X';
 const YHA=(hrs)=>({tf:{'1m':'1m','5m':'5m','15m':'15m','30m':'30m','1h':'60m','1d':'1d','1w':'1wk','1M':'1mo'},per:1000,
@@ -2703,6 +2708,7 @@ const AD={F:BNA('F'),S:BNA('S'),BY:bySub('linear'),BYS:bySub('spot'),OK:okSub(tr
 const pyId=k=>{const{m,s}=mk(k);if(m==='FX')return FXY(s);if(m==='US'){const x=IDXL.find(z=>z[1]===s);return x?x[0]:s.replace('.','-')}return null};
 const idOf=k=>symOf(k)?.id||pyId(k)||mk(k).s;
 // desteklenmeyen zaman dilimini daha küçük olandan birleştir (ör. 8s = 2×4s)
+function wkWarn(){wkFail++}
 const isBistM=m=>m==='BI'||m==='BU'||m==='BE';
 function bistOpen(){const d=new Date(Date.now()+3*3600e3),w=d.getUTCDay(),mn=d.getUTCHours()*60+d.getUTCMinutes();return w>=1&&w<=5&&mn>=595&&mn<1090}
 function usDst(t){const d=new Date(t*1000),y=d.getUTCFullYear(),sun=(mo,n)=>{const f=new Date(Date.UTC(y,mo,1));return Date.UTC(y,mo,1+((7-f.getUTCDay())%7)+7*(n-1))/1000};return t>=sun(2,2)+7*3600&&t<sun(10,1)+6*3600}
@@ -2730,7 +2736,7 @@ async function loadSymbols(){
  if(ft.status==='fulfilled')put('F',ft.value);
  if(st.status==='fulfilled'){put('S',st.value);const Q=['USDT','USDC','FDUSD','TRY','BTC','ETH','EUR','BNB'];
   st.value.filter(t=>+t.quoteVolume>0&&+t.count>0).forEach(t=>{const q=Q.find(q=>t.symbol.endsWith(q)&&t.symbol.length>q.length);if(!q)return;syms.push({k:'S:'+t.symbol,s:t.symbol,id:t.symbol,b:t.symbol.slice(0,-q.length),q,m:'S',prec:null,cat:'crypto'})})}
- S.syms=[];S.symi=new Map();addSyms(syms);setTimeout(loadOtherEx,30);
+ addSyms(syms);if(!exStarted)setTimeout(loadOtherEx,30);
 }
 async function loadChart(){if(S.side==='book')setTimeout(bookStart,0);
  const key=S.key,tf=S.tf,{m,s}=mk(key);
@@ -2740,7 +2746,7 @@ async function loadChart(){if(S.side==='book')setTimeout(bookStart,0);
  for(const u in R)if(R[u].def.pane===0)for(const k in R[u].series)if(!R[u].def.pl.find(p=>p.k===k).scale)R[u].series[k].applyOptions({priceFormat:pf()});
  $('#symTxt').textContent=lbl(key);$('#symAv').innerHTML=avatar(key);markTf();loadDraws();setStatus(0,'yükleniyor');
  let j,det=false;try{if(carry){const o=await rpFetch(key,tf,carry.T);j=o.j;det=o.det}else j=await fetchK(key,tf,m==='F'?1500:1000);if(!j.length)throw 0}
- catch(e){if(key===S.key&&tf===S.tf){if((isBistM(m)&&!bistOpen())||(m==='US'&&!usOpen())||(m==='FX'&&!fxOpen())){setStatus(0,'piyasa kapalı');return}setStatus(0,'bağlantı hatası');toast('Veri alınamadı',`${exOf(key)} verisine ulaşılamadı. İnternet bağlantınızı kontrol edin; sorun sürerse başka bir borsadaki aynı pariteyi deneyin.`,'',12000)}return}
+ catch(e){if(key===S.key&&tf===S.tf){if(isBistM(m)||m==='US'||m==='FX'){wkWarn();setStatus(1,'bağlanıyor');if(!S._rt||S._rt<3){S._rt=(S._rt||0)+1;setTimeout(()=>{if(key===S.key&&tf===S.tf)loadChart()},4000)}return}setStatus(0,'bağlantı hatası');toast('Veri alınamadı',`${exOf(key)} verisine ulaşılamadı. İnternet bağlantınızı kontrol edin; sorun sürerse başka bir borsadaki aynı pariteyi deneyin.`,'',12000)}return}
  if(key!==S.key||tf!==S.tf)return;
  S.full=j;S.data=S.full;S.refP=S.full.at(-1)?.close||1;S.rpDet=false;
  if(carry&&S.replay){const sec=TFSEC[tf]||60;let i=-1;for(let k=0;k<j.length;k++){if(j[k].time+sec<=carry.T)i=k;else break}i=Math.max(Math.min(30,j.length-2),Math.min(j.length-2,i));S.replay.i=i;S.replay.i0=i;S.replay.tAbs=carry.T;S.replay.tAbsI=i;S.replay.speed=carry.speed||S.replay.speed;S.rpDet=det;S.data=S.full.slice(0,i+1)}
@@ -2765,7 +2771,7 @@ async function loadMore(){
 }
 function openKline(){
  if(S.kws){S.kws.onclose=null;try{S.kws.close()}catch(e){}}
- if(!isBin(S.key)||!AD[mk(S.key).m].tf[S.tf]){const key=S.key,tf=S.tf,m0=mk(key).m,bi=isBistM(m0)||m0==='US'||m0==='FX',opn=()=>m0==='US'?usOpen():m0==='FX'?fxOpen():bistOpen(),lv=()=>bi?(opn()?setStatus(1,m0==='BI'||m0==='BU'||m0==='BE'?'canlı · 15 dk gecikmeli':'canlı'):setStatus(0,'piyasa kapalı')):setStatus(1,'canlı');let got=false;if(bi)lv();else setStatus(1,'bağlanıyor');const hh=subK(key,tf,c=>{if(key!==S.key||tf!==S.tf)return;if(!got){got=true;lv()}onKc(key,c)});hh.onlive=()=>{if(S.kws===hh)lv()};S.kws=hh;return}
+ if(!isBin(S.key)||!AD[mk(S.key).m].tf[S.tf]){const key=S.key,tf=S.tf,m0=mk(key).m,bi=isBistM(m0)||m0==='US'||m0==='FX',opn=()=>m0==='US'?usOpen():m0==='FX'?fxOpen():bistOpen(),lv=()=>(S._rt=0,bi)?(opn()?setStatus(1,m0==='BI'||m0==='BU'||m0==='BE'?'canlı · 15 dk gecikmeli':'canlı'):setStatus(0,'piyasa kapalı')):setStatus(1,'canlı');let got=false;if(bi)lv();else setStatus(1,'bağlanıyor');const hh=subK(key,tf,c=>{if(key!==S.key||tf!==S.tf)return;if(!got){got=true;lv()}onKc(key,c)});hh.onlive=()=>{if(S.kws===hh)lv()};S.kws=hh;return}
  const key=S.key,tf=S.tf,{m,s}=mk(key),ws=new WebSocket(`${WSB[m]}${s.toLowerCase()}@kline_${tf}`);S.kws=ws;
  ws.onopen=()=>setStatus(1,'bağlandı');let gotMsg=false;const wd=setTimeout(()=>{if(!gotMsg&&S.kws===ws){if(m==='F')wsFi=(wsFi+1)%WSF.length;try{ws.close()}catch(e){}}},15000);
  ws.onmessage=e=>{if(!gotMsg){gotMsg=true;clearTimeout(wd);setStatus(1,'canlı')}let k;try{k=JSON.parse(e.data).k}catch(_){return}if(!k||key!==S.key||tf!==S.tf)return;
@@ -3571,14 +3577,14 @@ function techAlarmDlg(edit){const k=edit?edit.k:S.key,a=edit||{c:'rsiUp',a:14,b:
   if(!edit){const d={rsi:[14,null,/Up$/.test($('#tC').value)?70:30],ema2:[50,200],ema1:[20]}[g];if(d){$('#tA').value=d[0];if(d[1])$('#tB').value=d[1];if(d[2])$('#tL').value=d[2]}}};
  setTimeout(()=>{const c=$('#tC');if(c){c.addEventListener('change',up);up()}},20)}
 // ---- yeni sürüm kontrolü: site güncellenince açık sayfalar eski sürümde kalmasın ----
-const TF_BUILD='2026-12-26a';
+const TF_BUILD='2026-12-26b';
 let tfNewShown=false;async function tfVerCheck(){if(tfNewShown||document.hidden)return;try{const t=await(await fetch('./?vc='+Date.now(),{cache:'no-store'})).text(),m=t.match(/TF_BUILD='([^']+)'/);if(m&&m[1]!==TF_BUILD){tfNewShown=true;toast('Yeni sürüm hazır','Düzeltmeler ve yeni özellikler geldi. Sayfa yenileniyor…','',4000);setTimeout(()=>{if(!S.pending&&!S.drag&&!document.querySelector('.modal.show'))location.reload();else tfNewShown=false},4000)}}catch(_){}}
 setInterval(tfVerCheck,5*60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(tfVerCheck,1500)});
 const notPerm=()=>!('Notification'in window)?'none':Notification.permission;
 let swReg=null;try{if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('../sw.js',{scope:'../'}).then(r=>swReg=r).catch(()=>{})}catch(e){}
 
 // ---- site kapalıyken alarm: Web Push (TradingFortress alarm sunucusu) ----
-const ALW='https://tf-alarm.karamanemirhan764.workers.dev',VAPID='BE51-qCxqf4aqbD_H3Xe-fLHDZGWJ7QJXtBEoOTQA3myGCKrlR7Y8_XYmlounQ_j-ZJx7de8k6qsZZdFvot8ixE';
+const ALW='https://alarm.tradingfortress.com.tr',VAPID='BE51-qCxqf4aqbD_H3Xe-fLHDZGWJ7QJXtBEoOTQA3myGCKrlR7Y8_XYmlounQ_j-ZJx7de8k6qsZZdFvot8ixE';
 const u8=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');s+='='.repeat((4-s.length%4)%4);const r=atob(s),o=new Uint8Array(r.length);for(let i=0;i<r.length;i++)o[i]=r.charCodeAt(i);return o};
 let pushT=null;function pushSoon(){clearTimeout(pushT);pushT=setTimeout(pushSync,900)}
 async function pushSub(){if(!('PushManager'in window)||notPerm()!=='granted')return null;const reg=swReg||(navigator.serviceWorker&&location.protocol==='https:'&&await Promise.race([navigator.serviceWorker.ready,new Promise(r=>setTimeout(()=>r(null),5000))]).catch(()=>null));if(!reg||!reg.pushManager)return null;
@@ -4169,7 +4175,7 @@ applyThemeUI();applyWall();
 if(ls.get('sideOpen',innerWidth>=1100)===false&&innerWidth>=700)$('#app').classList.add('noside');setSide(S.side,'init');
  {let wasM=innerWidth<700;addEventListener('resize',()=>{const m=innerWidth<700;if(wasM&&!m&&ls.get('sideOpen',innerWidth>=1100)===false){$('#app').classList.add('noside');$$('#sideIcons [data-sp]').forEach(b=>b.classList.remove('on'))}wasM=m})}
 applyUI();applyLayout();mkMain();rebuildInds();setTool(S.cursor);updUndo();loop();renderFav();updDemoBtn();
-(async()=>{const sp=loadSymbols().catch(e=>console.warn(e));let symOk=false;sp.then(()=>{symOk=true});await Promise.race([sp,new Promise(r=>setTimeout(r,600))]);
+(async()=>{setTimeout(loadOtherEx,50);const sp=loadSymbols().catch(e=>console.warn(e));let symOk=false;sp.then(()=>{symOk=true});await Promise.race([sp,new Promise(r=>setTimeout(r,600))]);
  // Sembol listesi yavaş gelirse (Binance gecikmesi) grafiği bekletme: önce grafik, liste gelince güncelle
  if(!symOk){sp.then(()=>{renderWl();renderDet();try{const pr=precOf(S.key);if(pr!==S.prec){S.prec=pr;mainS.applyOptions({priceFormat:pf()})}$('#symTxt').textContent=lbl(S.key);$('#symAv').innerHTML=avatar(S.key);legend()}catch(_){}})}else{renderWl();renderDet()}
  await loadChart();openTicker('F');openTicker('S');openLiq();updWl();await shareOpenFromHash();setTimeout(()=>{if(!S.shared&&!welcome())tour()},1200)})();
