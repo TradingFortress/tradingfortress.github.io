@@ -2739,7 +2739,7 @@ function subK(k,tf,cb){const m=mk(k).m,ad=AD[m]||AD.F,id=idOf(k),bt=baseTf(ad,tf
  const m0=mk(k).m;return ad.ws(id,bt,c=>{const b=bucketOf(c.time,tf,m0);if(cb0!==null&&b!==cb0){if(b<cb0)return;parts=new Map()}cb0=b;parts.set(c.time,c);const arr=[...parts.values()].filter(x=>bucketOf(x.time,tf,m0)===b).sort((x,y)=>x.time-y.time);const a=aggC(arr,tf,m0)[0];if(a)cb(a)})}
 
 function setStatus(ok,t){const s=$('#status');s.classList.toggle('live',!!ok);s.innerHTML='<i></i>'+esc(t)}
-async function getJSON(u){if(GEO){const t=geoFx(u);if(t)return t();const g=geoUrl(u);if(g)u=g}try{const r=await fetch(u);if(!r.ok){const er=new Error(r.status);er.st=r.status;throw er}return await r.json()}catch(e){if(!GEO&&(e instanceof TypeError||e.st===451||e.st===403)&&/^https:\/\/f?api\.binance\.com\//.test(u)){const t=geoFx(u);if(t){const j=await t();geoOn();return j}const g=geoUrl(u);if(g){const r=await fetch(g);if(r.ok){const j=await r.json();geoOn();return j}}}throw e}}
+async function getJSON(u){if(GEO){const t=geoFx(u);if(t)return t();const g=geoUrl(u);if(g)u=g}try{let o;if(/^https:\/\/(veri|piyasa)\.tradingfortress\.com\.tr\//.test(u)&&typeof AbortSignal!=='undefined'&&AbortSignal.timeout)o={signal:AbortSignal.timeout(15000)};const r=await fetch(u,o);if(!r.ok){const er=new Error(r.status);er.st=r.status;throw er}return await r.json()}catch(e){if(!GEO&&(e instanceof TypeError||e.st===451||e.st===403)&&/^https:\/\/f?api\.binance\.com\//.test(u)){const t=geoFx(u);if(t){const j=await t();geoOn();return j}const g=geoUrl(u);if(g){const r=await fetch(g);if(r.ok){const j=await r.json();geoOn();return j}}}throw e}}
 async function loadSymbols(){
  const [fi,ft,st]=await Promise.allSettled([getJSON(REST.F+'/exchangeInfo'),getJSON(REST.F+'/ticker/24hr'),getJSON(REST.S+'/ticker/24hr')]);
  const syms=[];
@@ -2758,7 +2758,7 @@ async function loadChart(){if(S.side==='book')setTimeout(bookStart,0);
  for(const u in R)if(R[u].def.pane===0)for(const k in R[u].series)if(!R[u].def.pl.find(p=>p.k===k).scale)R[u].series[k].applyOptions({priceFormat:pf()});
  $('#symTxt').textContent=lbl(key);$('#symAv').innerHTML=avatar(key);markTf();loadDraws();setStatus(0,'yükleniyor');
  let j,det=false;try{if(carry){const o=await rpFetch(key,tf,carry.T);j=o.j;det=o.det}else j=await fetchK(key,tf,m==='F'?1500:1000);if(!j.length)throw 0}
- catch(e){if(key===S.key&&tf===S.tf){if(isBistM(m)||m==='US'||m==='FX'){wkWarn();setStatus(1,'bağlanıyor');if(!S._rt||S._rt<3){S._rt=(S._rt||0)+1;setTimeout(()=>{if(key===S.key&&tf===S.tf)loadChart()},4000)}return}setStatus(0,'bağlantı hatası');toast('Veri alınamadı',`${exOf(key)} verisine ulaşılamadı. İnternet bağlantınızı kontrol edin; sorun sürerse başka bir borsadaki aynı pariteyi deneyin.`,'',12000)}return}
+ catch(e){if(key===S.key&&tf===S.tf){if(isBistM(m)||m==='US'||m==='FX'){wkWarn();if(!S._rt||S._rt<3){setStatus(1,'bağlanıyor');S._rt=(S._rt||0)+1;setTimeout(()=>{if(key===S.key&&tf===S.tf)loadChart()},S._rt*2000)}else{S._rt=0;setStatus(0,'veri alınamadı');toast('Veri alınamadı',`${lbl(key)} için veri şu an alınamadı. Birkaç saniye sonra tekrar deneyin ya da başka bir zaman dilimi seçin.`,'',9000)}return}setStatus(0,'bağlantı hatası');toast('Veri alınamadı',`${exOf(key)} verisine ulaşılamadı. İnternet bağlantınızı kontrol edin; sorun sürerse başka bir borsadaki aynı pariteyi deneyin.`,'',12000)}return}
  if(key!==S.key||tf!==S.tf)return;
  S.full=j;S.data=S.full;S.refP=S.full.at(-1)?.close||1;S.rpDet=false;
  if(carry&&S.replay){const sec=TFSEC[tf]||60;let i=-1;for(let k=0;k<j.length;k++){if(j[k].time+sec<=carry.T)i=k;else break}i=Math.max(Math.min(30,j.length-2),Math.min(j.length-2,i));S.replay.i=i;S.replay.i0=i;S.replay.tAbs=carry.T;S.replay.tAbsI=i;S.replay.speed=carry.speed||S.replay.speed;S.rpDet=det;S.data=S.full.slice(0,i+1)}
@@ -2891,7 +2891,7 @@ $('#q').addEventListener('keydown',e=>{const n=qItems().length;if(e.key==='Arrow
 $('#qlist').addEventListener('click',e=>{const r=e.target.closest('[data-k]');if(r)chooseSym(r.dataset.k)});
 $('#cmpBtn').onclick=()=>openSym('cmp');
 function chooseSym(k){closeModal('mSym');S.symRec=[k,...(S.symRec||[]).filter(x=>x!==k)].slice(0,12);ls.set('symRec',S.symRec);if(qMode==='cmp'){if(k!==S.key&&!S.cmp.includes(k)){S.cmp.push(k);S.cmp=S.cmp.slice(-5);ls.set('cmp',S.cmp);loadCmp()}return}if(qMode.startsWith('mc')){const i=+qMode.slice(2);S.mcs[i]={...(S.mcs[i]||{tf:'1h'}),key:k};ls.set('mcs',S.mcs);if(MCS[i])loadMc(MCS[i]);return}if(qMode==='add'){if(!S.wl.includes(k)){S.wl.push(k);ls.set('wl',S.wl);renderWl()}}else pick(k)}
-function pick(k){if(k===S.key)return;if(S.shared){location.href=location.pathname+'?k='+encodeURIComponent(k);return}S.key=k;ls.set('key',k);S.sel=null;loadChart()}
+function pick(k){if(k===S.key)return;if(S.shared){location.href=location.pathname+'?k='+encodeURIComponent(k);return}S.key=k;ls.set('key',k);S.sel=null;S._rt=0;loadChart()}
 $('#symBtn').onclick=()=>openSym('pick');$('#addWl').onclick=()=>openSym('add');
 
 // ---------------- modal / popup yardımcıları ----------------
