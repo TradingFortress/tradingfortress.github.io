@@ -107,6 +107,8 @@ svg.i.t28{width:26px;height:26px;stroke-width:1.15}
 #rbar button:hover{background:var(--hv)}
 #rbar .rt{color:var(--mu);font-size:12px;padding:0 8px;white-space:nowrap}
 #rhint{position:absolute;top:44px;left:50%;transform:translateX(-50%);z-index:8;background:var(--ac);color:#fff;padding:6px 12px;border-radius:6px;display:none;font-size:12px;pointer-events:none;white-space:nowrap}
+#rhint button{pointer-events:auto;margin:0 6px;background:#fff;color:var(--ac);border:0;border-radius:5px;padding:3px 9px;font:inherit;font-weight:700;cursor:pointer}
+.rqd{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}.rqd button{background:var(--bg2,rgba(127,127,127,.12));border:1px solid var(--ln);color:inherit;border-radius:6px;padding:5px 10px;font:inherit;font-size:12px;cursor:pointer}.rqd button:hover{border-color:var(--ac);color:var(--ac)}
 aside{border-left:1px solid var(--ln);background:var(--pn);display:flex;flex-direction:column;min-height:0}
 .stabs{display:flex;border-bottom:1px solid var(--ln);flex:none}
 .stabs button{flex:1;height:38px;color:var(--mu);font-weight:500;border-radius:0}
@@ -846,7 +848,7 @@ svg.i.dx .d{fill:currentColor;fill-opacity:.14;stroke:none;transition:fill-opaci
   <div id="dtb"></div>
   <div id="favbar" class="hide"></div>
   <div id="rband">Tekrar oynatma modu</div>
-  <div id="rhint">Tekrar oynatmanın başlayacağı mumu seçin (Esc: iptal)</div>
+  <div id="rhint">Başlangıç mumunu grafikte seçin <button type="button" id="rhDate">📅 Tarih seç</button> <span style="opacity:.8">(Esc: iptal)</span></div>
   <div id="rbar"></div>
   <button id="pplus" title="Alarm ekle / yatay çizgi (Alt+A)"><i data-ic="plus"></i></button>
   <div id="cdown"></div>
@@ -2686,7 +2688,7 @@ const BIX=m=>{const fx=BICUR[m][1];return{tf:BIA.tf,per:BIA.per,back:BIA.back,
  async k(id,tf,lim,end){const d=await BIA.k(id,tf,lim,end);if(!d.length)return d;const i=BIA.tf[tf]||'1d',sec=TFSEC[tf]||86400,now=Math.floor(Date.now()/1000),mb=BIA.back[i],p1=Math.max(315532800,d[0].time-10*86400,mb?now-mb+3600:0),p2=Math.floor(Math.min(Date.now()/1000+120,d.at(-1).time+sec+86400));const fi=i==='1mo'?'1mo':'1d',f=await fxRows(fx,fi,p1,p2);if(!f.length)throw new Error('kur verisi yok');return fxDiv(d,f,fi==='1mo'?sec*.5:/m$/.test(i)?43200:sec-43200)},
  ws(id,tf,cb){let rate=S.fx&&S.fx[BICUR[m][0]]||null;const sec=TFSEC[tf]||86400,upd=async()=>{try{const j=await getJSON(`${BIW}/bist/q?s=${fx}`);if(j&&j[fx]&&+j[fx].c>0){rate=+j[fx].c;S.fx=S.fx||{};S.fx[BICUR[m][0]]=rate}}catch(_){}};upd();const t=setInterval(upd,60000);
   const h=BIA.ws(id,tf,c=>{if(!rate||c.time+sec<=Date.now()/1000)return;cb({time:c.time,open:c.open/rate,high:c.high/rate,low:c.low/rate,close:c.close/rate,volume:c.volume})});const cl=h.close.bind(h);h.close=()=>{clearInterval(t);cl()};return h}}};
-const biName=n=>String(n||'').toLowerCase().replace(/(^|[^a-z0-9])([a-z])/g,(m,p,c)=>p+c.toUpperCase()).replace(/\b(Gmyo|Gyo|Gsyo|Byf)\b/g,x=>x.toUpperCase());
+const biName=n=>String(n||'').toLocaleLowerCase('tr').replace(/(^|[^a-z0-9çğıöşü])([a-zçğıöşü])/g,(m,p,c)=>p+c.toLocaleUpperCase('tr')).replace(/\b(Gmyo|Gyo|Gsyo|Byf)\b/g,x=>x.toUpperCase());
 
 // ---- ABD hisseleri / endeksler (US) ve Forex (FX): TradingFortress piyasa sunucusu (Yahoo) ----
 const PYW='https://piyasa.tradingfortress.com.tr';
@@ -3577,7 +3579,7 @@ function techAlarmDlg(edit){const k=edit?edit.k:S.key,a=edit||{c:'rsiUp',a:14,b:
   if(!edit){const d={rsi:[14,null,/Up$/.test($('#tC').value)?70:30],ema2:[50,200],ema1:[20]}[g];if(d){$('#tA').value=d[0];if(d[1])$('#tB').value=d[1];if(d[2])$('#tL').value=d[2]}}};
  setTimeout(()=>{const c=$('#tC');if(c){c.addEventListener('change',up);up()}},20)}
 // ---- yeni sürüm kontrolü: site güncellenince açık sayfalar eski sürümde kalmasın ----
-const TF_BUILD='2026-12-26b';
+const TF_BUILD='2026-12-27a';
 let tfNewShown=false;async function tfVerCheck(){if(tfNewShown||document.hidden)return;try{const t=await(await fetch('./?vc='+Date.now(),{cache:'no-store'})).text(),m=t.match(/TF_BUILD='([^']+)'/);if(m&&m[1]!==TF_BUILD){tfNewShown=true;toast('Yeni sürüm hazır','Düzeltmeler ve yeni özellikler geldi. Sayfa yenileniyor…','',4000);setTimeout(()=>{if(!S.pending&&!S.drag&&!document.querySelector('.modal.show'))location.reload();else tfNewShown=false},4000)}}catch(_){}}
 setInterval(tfVerCheck,5*60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(tfVerCheck,1500)});
 const notPerm=()=>!('Notification'in window)?'none':Notification.permission;
@@ -3634,7 +3636,19 @@ $('#alarmBtn').onclick=()=>alarmDlg();$('#newAlarm').onclick=()=>alarmDlg();
 // ---------------- tekrar oynat ----------------
 const rbar=$('#rbar');let rTimer=null;
 $('#replayBtn').onclick=()=>{if(S.replay){exitReplay();return}if(!S.full.length)return;setTool('replay');$('#rhint').style.display='block'};
-function startReplayAt(x){XF=xform();const n=S.full.length,i=Math.max(30,Math.min(n-2,Math.round(lOfX(x))));$('#rhint').style.display='none';
+ $('#rhDate').onclick=e=>{e.stopPropagation();replayDateDlg()};['pointerdown','mousedown','touchstart'].forEach(t=>$('#rhDate').addEventListener(t,e=>e.stopPropagation()));
+ function replayDateDlg(){const intra=(TFSEC[S.tf]||86400)<86400,d=new Date();d.setFullYear(d.getFullYear()-1);const iso=x=>`${x.getFullYear()}-${pad(x.getMonth()+1)}-${pad(x.getDate())}`;
+  const Q=[['1 hafta önce',7],['1 ay önce',30],['3 ay önce',91],['6 ay önce',182],['Geçen yıl bugün',365],['2 yıl önce',730],['🎲 Rastgele',-1]];
+  dialog('Tarihten tekrar oynat',`<p style="margin:0 0 8px;opacity:.85">Grafik seçtiğin tarihe gider, sonrası gizlenir. Hiçbir şey görmeden başlarsın.</p><div class="rqd">${Q.map(([t,g])=>`<button type="button" data-rq="${g}">${t}</button>`).join('')}</div><div class="fld"><label for="rdD">Tarih</label><input id="rdD" type="date" value="${iso(d)}" max="${iso(new Date())}"></div>${intra?`<div class="fld"><label for="rdT">Saat (SS:DD)</label><input id="rdT" type="text" inputmode="numeric" value="10:00" maxlength="5"></div>`:''}`,
+   [{t:'Vazgeç',cls:'g'},{t:'Başla',f:()=>{const dv=$('#rdD').value;if(!dv)return false;const mn=intra?(hm($('#rdT').value)??600):1439,[Y,M,D]=dv.split('-').map(Number);rpGoDate(new Date(Y,M-1,D,Math.floor(mn/60),mn%60).getTime()/1000)}}]);
+  $('#dlgB').querySelectorAll('[data-rq]').forEach(b=>b.onclick=()=>{let g=+b.dataset.rq;if(g<0){const span=Math.max(30,Math.min(1800,((S.full.at(-1)?.time||0)-(S.full[0]?.time||0))/86400));g=Math.round(14+Math.random()*(Math.max(span,400)-14))}const x=new Date(Date.now()-g*864e5);$('#rdD').value=iso(x)})}
+ async function rpGoDate(ts){const now=Date.now()/1000;if(ts>now-(TFSEC[S.tf]||60)*35){toast('Tekrar oynat','Bu tarih çok yakın. Daha eski bir tarih seç.','',3500);return}
+  toast('Tekrar oynat','Seçilen tarihe gidiliyor…','',2000);let g=0;while(S.full.length&&ts<S.full[0].time+30*(TFSEC[S.tf]||60)&&!S.noMore&&g<40){await loadMore();g++}
+  if(!S.full.length)return;let lo=0,hi=S.full.length-1,i=0;while(lo<=hi){const m=(lo+hi)>>1;if(S.full[m].time<=ts){i=m;lo=m+1}else hi=m-1}
+  if(S.replay)exitReplay(true);startReplayIdx(i);const c=S.full[S.replay.i];if(c){const dt=new Date(c.time*1000);toast('Tekrar oynat',(i<30?'Bu tarih için yeterli eski veri yok; en eski uygun tarihten başlatıldı. ':'')+`${pad(dt.getDate())}.${pad(dt.getMonth()+1)}.${dt.getFullYear()} tarihinden başladı. Oynat'a bas.`,'',5000)}}
+
+function startReplayAt(x){XF=xform();startReplayIdx(Math.round(lOfX(x)))}
+ function startReplayIdx(ix){const n=S.full.length,i=Math.max(30,Math.min(n-2,ix));$('#rhint').style.display='none';
  S.replay={i,i0:i,play:false,speed:1};S.data=S.full.slice(0,i+1);try{rpDemoIn()}catch(e){console.error(e)}setTool('cursor');mainS.setData(mainData());computeAll(true);legend();renderRbar();
  main.timeScale().scrollToPosition(8,false);$('#replayBtn').classList.add('on');mainEl.classList.add('rp');dirty()}
 function rStep(){const r=S.replay;if(!r)return;if(r.i>=S.full.length-1){rPause();toast('Tekrar oynatma','Son muma ulaşıldı. Çıkıp canlı grafiğe dönebilirsiniz.','',4000);return}
