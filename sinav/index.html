@@ -157,7 +157,7 @@ function showRes(r,o){$('intro').style.display='none';$('game').style.display='n
  el.innerHTML=r&&r.pass?`<div class="oy">${T.oy}</div><h1>${T.pass}</h1><p>${T.code}</p><div class="code">${r.code}</div><p>${T.passp}</p>${st}`:`<h1>${T.fail}</h1><p>${T.failp}</p>${st}`}
 async function startGame(){$('intro').style.display='none';$('game').style.display='block';initChart();chartEvents();syncInputs();
  while(C.length<=S.i+5&&!dataEnd){await fetchMore()}$('ld').style.display='none';if(S.i>=C.length)S.i=C.length-1;full();lines();ui()}
-const KH={"6e2ad885b1d681f5c2737dc2f0dc141f7c9c77fdedf6cd8e3f2841bfad4ec71d": "temel", "6c9f2b1df9e2ebbddfb0ba6862fcd258f91143a2cb94999f0e2533a6beacb1ec": "smc", "48665c6a9e3dc404453eaab84af35957f37bda696748e7e001e4a622e2a1b4b3": "form"};
+const KH={"6e2ad885b1d681f5c2737dc2f0dc141f7c9c77fdedf6cd8e3f2841bfad4ec71d": "temel", "6c9f2b1df9e2ebbddfb0ba6862fcd258f91143a2cb94999f0e2533a6beacb1ec": "smc", "48665c6a9e3dc404453eaab84af35957f37bda696748e7e001e4a622e2a1b4b3": "form", "81f685eb1ea1cca530b97550cba523db0c50aecd38de9c02cd8c98e222ac93ef": "risk"};
 async function bookOf(c){c=(c||'').toUpperCase().replace(/\s+/g,'');if(!c)return null;try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('tf26|'+c));const h=[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');return KH[h]||null}catch(e){return null}}
 $('go').onclick=async()=>{const nm=$('nm').value.trim(),em=$('em').value.trim().toLowerCase();$('err').textContent='';
  if(nm.length<2||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){$('err').textContent=T.bad;return}
