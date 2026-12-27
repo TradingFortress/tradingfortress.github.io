@@ -79,7 +79,7 @@ $('t_oy').textContent=T.oy;$('t_h').innerHTML=T.h;$('t_p').textContent=T.p;$('t_
 $('t_name').textContent=T.name;$('t_mail').textContent=T.mail;$('t_note').textContent=T.note;$('go').textContent=T.go;$('ld').textContent=T.load;
 ['eq','pl','dd','tr','sp','amt','sl','tp'].forEach(k=>$('l_'+k).textContent=T[k]);['b1','bd','bw','bl','bs'].forEach(k=>$(k).textContent=T[k]);$('bp').textContent=T.bp;$('rl').textContent=T.rl;
 const START=Date.UTC(2026,0,1),END=Date.UTC(2027,0,1),STEP=900000,FEE=0.0004,KEY='tf_exam_v1';
-let S=null;try{S=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
+let S=null;try{S=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}if(S&&S.email==='x@x.x')S=null;
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 const fmt=v=>v.toLocaleString(EN?'en-US':'tr-TR',{maximumFractionDigits:2,minimumFractionDigits:2});
 async function api(o){const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(o)});return r.json()}
@@ -96,6 +96,7 @@ async function _fm(){if(loading||dataEnd)return;loading=true;
 let chart,ser,lineE,lineS,lineT;
 function initChart(){const el=$('chart');chart=LightweightCharts.createChart(el,{autoSize:true,layout:{background:{color:'#0b0f17'},textColor:'#9aa3b5'},grid:{vertLines:{color:'#141a26'},horzLines:{color:'#141a26'}},timeScale:{timeVisible:true,secondsVisible:false,rightOffset:8},rightPriceScale:{borderColor:'#1c2230'},crosshair:{mode:0}});
  ser=chart.addCandlestickSeries({upColor:'#26a69a',downColor:'#ef5350',wickUpColor:'#26a69a',wickDownColor:'#ef5350',borderVisible:false});
+ ser.applyOptions({autoscaleInfoProvider:orig=>{const r=orig();if(!r||!r.priceRange||!S)return r;const lv=[curSL(),curTP(),S.pos&&S.pos.e].filter(v=>v>0);for(const v of lv){r.priceRange.minValue=Math.min(r.priceRange.minValue,v);r.priceRange.maxValue=Math.max(r.priceRange.maxValue,v)}return r}});
 }
 const bar=k=>({time:k.t/1000,open:k.o,high:k.h,low:k.l,close:k.c});
 function full(){ser.setData(C.slice(Math.max(0,S.i-3000),S.i+1).map(bar))}
