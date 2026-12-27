@@ -1,0 +1,19 @@
+<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SMC & ICT Rehberi · Video Dersler · TradingFortress</title><meta name="robots" content="noindex">
+<link rel="icon" href="/icons/favicon-32.png"><meta name="theme-color" content="#0b0f19">
+<style>body{margin:0;background:#0b0f17;color:#d8dce6;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.w{max-width:960px;margin:0 auto;padding:16px}a{color:#29b6f6}h1{font-size:22px;margin:6px 0 2px;color:#fff}.k{color:#00e676;font-weight:800;font-size:12px;letter-spacing:.1em}
+p.d{color:#9aa3b5;margin:2px 0 12px}video{width:100%;border-radius:12px;background:#000;border:1px solid #232a3a}
+.l{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}.l a{display:block;background:#121826;border:1px solid #232a3a;border-radius:10px;padding:10px 12px;text-decoration:none;color:#d8dce6;font-size:14px}
+.l a.on{border-color:#00e676;color:#00e676}.top{display:flex;justify-content:space-between;align-items:center}.top b{color:#fff}.top b span{color:#00e676}
+.ft{margin-top:22px;color:#5b6478;font-size:12px;text-align:center}@media(max-width:600px){.l{grid-template-columns:1fr}}</style></head><body><div class="w">
+<div class="top"><a href="/" style="text-decoration:none"><b>Trading<span>Fortress</span></b></a><span class="k">SMC &amp; ICT REHBERİ</span></div>
+<div class="k" style="margin-top:14px">VİDEOLU DERS</div><h1 id="t"></h1><p class="d" id="d"></p>
+<video id="v" controls playsinline preload="metadata"></video>
+<div class="l" id="l"></div>
+<div class="ft">Old_Trader · @old_trader10 · Eğitim amaçlıdır, yatırım tavsiyesi değildir.</div></div>
+<script>const L=[["yapi","1. Piyasa Yapısı","Trendi tepe ve diplerin sırasından okumak"],["bos","2. BOS — Yapı Kırılımı","Trend yönünde son tepenin/dibin kapanışla kırılması"],["choch","3. CHoCH — Karakter Değişimi","Trendin TERS yönünde ilk yapı kırılımı"],["likidite","4. Likidite","Stop emirlerinin biriktiği seviyeler"],["sweep","5. Likidite Avı","Fitil ile stopların alınıp fiyatın geri dönmesi"],["irl","6. İç ve Dış Likidite","Fiyat önce içteki boşluğu doldurur, sonra dıştaki likiditeye gider"],["ob","8. Order Block","Güçlü hareketten önceki SON ters mum"],["fvg","9. Fair Value Gap","Üç mumda oluşan fiyat boşluğu"],["breaker","10. Breaker Block","Kırılan Order Block yön değiştirir"],["pd","11. Premium & Discount","Ucuz bölgede al, pahalı bölgede sat"],["ote","12. OTE — En İyi Giriş","Fibonacci %62 ile %79 arası giriş bölgesi"],["mtf","13. Çoklu Zaman Dilimi","Yönü büyük grafikte, girişi küçük grafikte belirle"],["model","15. Tam Model","Hepsi bir arada: avla, kır, boşluktan gir, likiditeye git"]];const q=new URLSearchParams(location.search).get('k');let i=Math.max(0,L.findIndex(x=>x[0]==q));
+function show(n){i=n;const x=L[n];document.getElementById('t').textContent=x[1];document.getElementById('d').textContent=x[2];const v=document.getElementById('v');v.src=x[0]+'.mp4';
+document.querySelectorAll('#l a').forEach((a,k)=>a.className=k==n?'on':'');history.replaceState(null,'','?k='+x[0]);}
+document.getElementById('l').innerHTML=L.map((x,k)=>`<a href="?k=${x[0]}" data-k="${k}">${x[1]}</a>`).join('');
+document.querySelectorAll('#l a').forEach(a=>a.onclick=e=>{e.preventDefault();show(+a.dataset.k);document.getElementById('v').play();window.scrollTo(0,0)});show(i);</script></body></html>
