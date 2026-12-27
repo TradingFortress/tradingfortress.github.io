@@ -1,0 +1,149 @@
+<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trader Sınavı · TradingFortress</title><link rel="icon" href="/icons/favicon-32.png"><meta name="theme-color" content="#0b0f19">
+<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b0f17;color:#d8dce6;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+a{color:#29b6f6}.top{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;border-bottom:1px solid #1c2230}.top a{text-decoration:none}.top b{color:#fff;font-size:17px}.top b span{color:#00e676}
+.oy{display:inline-block;font-size:12px;font-weight:900;letter-spacing:.12em;color:#1a1200;background:linear-gradient(135deg,#ffb300,#ffd54f);border-radius:20px;padding:5px 14px}
+.intro{max-width:760px;margin:26px auto;padding:0 16px}.intro h1{color:#fff;font-size:34px;margin:14px 0 8px}.intro h1 span{color:#ffc107}
+.box{background:#121826;border:1px solid #232a3a;border-radius:14px;padding:16px 18px;margin-top:14px}.box b{color:#fff}
+.box li{margin:6px 0;line-height:1.5}.gold{border-color:rgba(255,193,7,.6);background:linear-gradient(160deg,rgba(255,193,7,.12),#121826)}
+input{width:100%;background:#0f1420;border:1.5px solid #2a3346;color:#fff;border-radius:10px;padding:12px;font-size:15px;margin-top:8px}
+label{font-size:13px;color:#9aa3b5}
+.btn{background:linear-gradient(135deg,#00c853,#00e676);color:#04160b;border:0;border-radius:10px;padding:12px 18px;font-weight:900;font-size:15px;cursor:pointer}
+.btn:disabled{opacity:.5;cursor:default}.btn.r{background:linear-gradient(135deg,#ff3d57,#ff6b81);color:#fff}.btn.g{background:#1c2433;color:#e6e9f0;border:1px solid #2a3346}.btn.y{background:linear-gradient(135deg,#ffb300,#ffd54f);color:#1a1200}
+.err{color:#ff6b81;margin-top:10px;font-weight:700}
+#game{display:none;height:calc(100vh - 51px)}
+.gw{display:grid;grid-template-columns:1fr 330px;height:100%}
+#chart{position:relative;height:100%;min-height:380px}
+.side{border-left:1px solid #1c2230;padding:12px;overflow:auto;display:flex;flex-direction:column;gap:10px}
+.st{display:grid;grid-template-columns:1fr 1fr;gap:6px}.st div{background:#121826;border:1px solid #232a3a;border-radius:10px;padding:7px 9px}.st span{display:block;font-size:11px;color:#8a93a6}.st b{color:#fff;font-size:15px}
+.st .ok{color:#00e676}.st .no{color:#ff5c6c}
+.row{display:flex;gap:6px;flex-wrap:wrap}.row .btn{flex:1;padding:10px 8px;font-size:13.5px}
+.pp{background:#121826;border:1px solid #232a3a;border-radius:10px;padding:10px;font-size:13.5px}
+.pp input{margin-top:4px;padding:8px;font-size:14px}
+.prog{height:6px;background:#1c2230;border-radius:4px;overflow:hidden}.prog i{display:block;height:100%;background:linear-gradient(90deg,#00e676,#29b6f6);width:0}
+.dt{font-size:13px;color:#9aa3b5}.dt b{color:#fff}
+.rules{font-size:12px;color:#8a93a6;line-height:1.5}.rules b{color:#c3c8d4}
+.res{max-width:620px;margin:40px auto;padding:0 16px;text-align:center;display:none}.res h1{font-size:34px;color:#fff}.res .code{font-size:30px;font-weight:900;color:#ffc107;letter-spacing:.08em;background:#121826;border:2px dashed #ffc107;border-radius:14px;padding:14px;margin:16px 0}
+.load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#0b0f17cc;color:#fff;font-weight:700;z-index:5}
+@media(max-width:900px){.gw{grid-template-columns:1fr;grid-template-rows:55vh auto}#game{height:auto}.side{border-left:0;border-top:1px solid #1c2230}}
+</style></head><body>
+<div class="top"><a href="/"><b>Trading<span>Fortress</span></b></a><a href="/egitim/" style="font-size:13px" id="tback"></a></div>
+<div class="intro" id="intro">
+ <div class="oy" id="t_oy"></div><h1 id="t_h"></h1><p id="t_p" style="color:#b8bfcc;font-size:16px"></p>
+ <div class="box"><ul id="t_rules" style="padding-left:18px;margin:0"></ul></div>
+ <div class="box gold" id="t_prize"></div>
+ <div class="box"><label id="t_name"></label><input id="nm" maxlength="60" autocomplete="name"><div style="height:10px"></div><label id="t_mail"></label><input id="em" type="email" maxlength="120" autocomplete="email">
+ <p style="font-size:12.5px;color:#8a93a6" id="t_note"></p><button class="btn" id="go" style="width:100%;margin-top:6px"></button><div class="err" id="err"></div></div>
+</div>
+<div id="game"><div class="gw"><div id="chart"><div class="load" id="ld"></div></div>
+<div class="side">
+ <div class="dt" id="date"></div><div class="prog"><i id="pg"></i></div>
+ <div class="st"><div><span id="l_eq"></span><b id="eq"></b></div><div><span id="l_pl"></span><b id="pl"></b></div><div><span id="l_dd"></span><b id="dd"></b></div><div><span id="l_tr"></span><b id="tr"></b></div></div>
+ <div class="row"><button class="btn g" id="b1"></button><button class="btn g" id="bp"></button><button class="btn g" id="bd"></button><button class="btn g" id="bw"></button></div>
+ <div class="row"><span style="font-size:12px;color:#8a93a6;align-self:center" id="l_sp"></span><button class="btn g sp" data-s="1">1x</button><button class="btn g sp" data-s="8">8x</button><button class="btn g sp" data-s="40">40x</button><button class="btn g sp" data-s="200">200x</button></div>
+ <div class="pp" id="pos"></div>
+ <div class="pp" id="ord"><div class="row"><div style="flex:1"><label id="l_amt"></label><input id="amt" type="number" min="10" step="10" value="1000"></div></div>
+  <div class="row"><div style="flex:1"><label id="l_sl"></label><input id="sl" type="number" step="0.1"></div><div style="flex:1"><label id="l_tp"></label><input id="tp" type="number" step="0.1"></div></div>
+  <div class="row" style="margin-top:8px"><button class="btn" id="bl"></button><button class="btn r" id="bs"></button></div></div>
+ <button class="btn y" id="fin" disabled></button>
+ <div class="rules" id="rl"></div>
+</div></div></div>
+<div class="res" id="res"></div>
+<script>
+const API='https://script.google.com/macros/s/AKfycby10kCBj2kCEICbognXNwT-_xnJu_MdmTwEGJQitY6sHjbGwYMndoE77Jz84ZsiMeGn/exec';
+const P=new URLSearchParams(location.search);const EN=P.get('l')=='en'||(P.get('l')!='tr'&&!/^tr/i.test(navigator.language||''));
+const T=EN?{oy:'🏆 COURSES WITH A CHALLENGE & REWARDS',h:'Trader Exam: <span>prove what you learned</span>',p:'Trade all of 2026 on the BTC/USDT 15-minute chart with replay, starting with a $10,000 virtual balance.',
+rules:['You start with <b>$10,000</b> virtual money. No real money is used.','The chart starts on <b>January 1, 2026</b>. Candles open one by one; you cannot see the future.','Open long or short positions, use stop and target. Fee: 0.04% per trade.','Your progress is saved in this browser; you can continue later.','<b>One attempt per email.</b> When you reach the end, press "Finish exam"; your result is sent automatically.'],
+prize:'<b>To pass:</b> finish the year in profit, never let your balance drop more than 20%, and make at least 30 trades.<br><br>🏆 Those who pass get a <b>30% discount code</b> and a <b>personal invitation to our VIP group</b>!',
+name:'Your name',mail:'Your email',note:'Your result and email are only used to evaluate the exam and contact you.',go:'Start the exam',back:'← Courses',
+used:'This email has already taken the exam.',bad:'Please enter your name and a valid email.',net:'Connection error. Please try again.',load:'Loading chart…',
+eq:'Balance',pl:'Profit',dd:'Max drawdown',tr:'Trades',b1:'+1 candle',bp:'▶ Play',bpa:'⏸ Pause',bd:'+1 day',bw:'+1 week',sp:'Speed',amt:'Position size ($)',sl:'Stop (optional)',tp:'Target (optional)',bl:'▲ Long (buy)',bs:'▼ Short (sell)',
+fin:'Finish exam',finw:'Available at the end of the year',nopos:'No open position',open:'Open',close:'Close position',entry:'Entry',size:'Size',upl:'Open P/L',
+rl:'Rule check: profit > 0, max drawdown ≤ 20%, trades ≥ 30.',big:'Size cannot exceed your balance.',conf:'Finish the exam and send your result? This cannot be undone.',
+pass:'Congratulations, you passed! 🎉',fail:'Not this time',code:'Your 30% discount code:',passp:'Your result has been sent to us. We will contact you for the VIP group invitation.',failp:'Your result has been sent. Keep practising with the courses and the free charts on TradingFortress.',done:'You have already finished the exam in this browser.'}
+:{oy:'🏆 ÖDÜLLÜ YARIŞMALI EĞİTİMLER',h:'Trader Sınavı: <span>öğrendiğini kanıtla</span>',p:'10.000 $ sanal bakiyeyle başla, 2026\'nın tamamını BTC/USDT 15 dakikalık grafikte tekrar oynatmayla işlem yap.',
+rules:['<b>10.000 $</b> sanal parayla başlarsın. Gerçek para kullanılmaz.','Grafik <b>1 Ocak 2026</b>\'dan başlar. Mumlar tek tek açılır, geleceği göremezsin.','Alış (long) ya da satış (short) aç, stop ve hedef kullan. İşlem başına komisyon: %0,04.','İlerlemen bu tarayıcıda kaydedilir, istediğin zaman kaldığın yerden devam edebilirsin.','<b>Her e-posta ile tek hak.</b> Sona gelince "Sınavı bitir"e bas, sonucun otomatik gönderilir.'],
+prize:'<b>Başarı şartı:</b> yılı kârla bitir, bakiyen hiçbir zaman %20\'den fazla düşmesin, en az 30 işlem yap.<br><br>🏆 Başarılı olanlara <b>%30 indirim kodu</b> ve <b>VIP grubumuza bizzat davet</b>!',
+name:'Adın',mail:'E-posta adresin',note:'Sonucun ve e-postan sadece sınavı değerlendirmek ve sana ulaşmak için kullanılır.',go:'Sınava başla',back:'← Eğitimler',
+used:'Bu e-posta ile sınava zaten girilmiş.',bad:'Lütfen adını ve geçerli bir e-posta yaz.',net:'Bağlantı hatası. Tekrar dene.',load:'Grafik yükleniyor…',
+eq:'Bakiye',pl:'Kâr',dd:'En büyük düşüş',tr:'İşlem',b1:'+1 mum',bp:'▶ Oynat',bpa:'⏸ Durdur',bd:'+1 gün',bw:'+1 hafta',sp:'Hız',amt:'Pozisyon büyüklüğü ($)',sl:'Stop (isteğe bağlı)',tp:'Hedef (isteğe bağlı)',bl:'▲ Alış (long)',bs:'▼ Satış (short)',
+fin:'Sınavı bitir',finw:'Yılın sonuna gelince açılır',nopos:'Açık pozisyon yok',open:'Açık',close:'Pozisyonu kapat',entry:'Giriş',size:'Büyüklük',upl:'Anlık kâr/zarar',
+rl:'Kural kontrolü: kâr > 0, en büyük düşüş ≤ %20, işlem ≥ 30.',big:'Pozisyon bakiyeni geçemez.',conf:'Sınavı bitirip sonucu gönderelim mi? Bu geri alınamaz.',
+pass:'Tebrikler, başardın! 🎉',fail:'Bu sefer olmadı',code:'%30 indirim kodun:',passp:'Sonucun bize ulaştı. VIP grup daveti için seninle iletişime geçeceğiz.',failp:'Sonucun bize ulaştı. Eğitimlerle ve TradingFortress\'taki ücretsiz grafiklerle pratik yapmaya devam et.',done:'Bu tarayıcıda sınavı zaten bitirdin.'};
+const $=id=>document.getElementById(id);document.documentElement.lang=EN?'en':'tr';document.title=(EN?'Trader Exam':'Trader Sınavı')+' · TradingFortress';
+$('tback').textContent=T.back;$('tback').href=EN?'/egitim/en.html':'/egitim/';
+$('t_oy').textContent=T.oy;$('t_h').innerHTML=T.h;$('t_p').textContent=T.p;$('t_rules').innerHTML=T.rules.map(r=>'<li>'+r+'</li>').join('');$('t_prize').innerHTML=T.prize;
+$('t_name').textContent=T.name;$('t_mail').textContent=T.mail;$('t_note').textContent=T.note;$('go').textContent=T.go;$('ld').textContent=T.load;
+['eq','pl','dd','tr','sp','amt','sl','tp'].forEach(k=>$('l_'+k).textContent=T[k]);['b1','bd','bw','bl','bs'].forEach(k=>$(k).textContent=T[k]);$('bp').textContent=T.bp;$('rl').textContent=T.rl;
+const START=Date.UTC(2026,0,1),END=Date.UTC(2027,0,1),STEP=900000,FEE=0.0004,KEY='tf_exam_v1';
+let S=null;try{S=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+const fmt=v=>v.toLocaleString(EN?'en-US':'tr-TR',{maximumFractionDigits:2,minimumFractionDigits:2});
+async function api(o){const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(o)});return r.json()}
+// ---- data
+let C=[];let loading=false,dataEnd=false;
+async function fetchMore(){if(loading||dataEnd)return;loading=true;
+ const from=C.length?C[C.length-1].t+STEP:START;if(from>=END||from>Date.now()){dataEnd=true;loading=false;return}
+ const hosts=['https://data-api.binance.vision','https://api.binance.com'];
+ for(const h of hosts){try{const r=await fetch(`${h}/api/v3/klines?symbol=BTCUSDT&interval=15m&limit=1000&startTime=${from}`);if(!r.ok)continue;const d=await r.json();
+   const add=d.map(k=>({t:k[0],o:+k[1],h:+k[2],l:+k[3],c:+k[4]})).filter(k=>k.t<END&&k.t+STEP<=Date.now());C.push(...add);if(add.length<1000)dataEnd=true;loading=false;return}catch(e){}}
+ loading=false}
+// ---- chart
+let chart,ser,lineE,lineS,lineT;
+function initChart(){const el=$('chart');chart=LightweightCharts.createChart(el,{layout:{background:{color:'#0b0f17'},textColor:'#9aa3b5'},grid:{vertLines:{color:'#141a26'},horzLines:{color:'#141a26'}},timeScale:{timeVisible:true,secondsVisible:false,rightOffset:8},rightPriceScale:{borderColor:'#1c2230'},crosshair:{mode:0}});
+ ser=chart.addCandlestickSeries({upColor:'#26a69a',downColor:'#ef5350',wickUpColor:'#26a69a',wickDownColor:'#ef5350',borderVisible:false});
+ new ResizeObserver(()=>chart.applyOptions({width:el.clientWidth,height:el.clientHeight})).observe(el)}
+const bar=k=>({time:k.t/1000,open:k.o,high:k.h,low:k.l,close:k.c});
+function full(){ser.setData(C.slice(Math.max(0,S.i-3000),S.i+1).map(bar))}
+function lines(){[lineE,lineS,lineT].forEach(l=>l&&ser.removePriceLine(l));lineE=lineS=lineT=null;const p=S.pos;if(!p)return;
+ lineE=ser.createPriceLine({price:p.e,color:'#29b6f6',lineWidth:2,title:T.entry});if(p.sl)lineS=ser.createPriceLine({price:p.sl,color:'#ff5c6c',lineWidth:1,lineStyle:2,title:'SL'});if(p.tp)lineT=ser.createPriceLine({price:p.tp,color:'#00e676',lineWidth:1,lineStyle:2,title:'TP'})}
+// ---- engine
+function equity(px){let e=S.bal;if(S.pos){const p=S.pos;e+=p.d*(px-p.e)/p.e*p.n}return e}
+function closePos(px,why){const p=S.pos;if(!p)return;const pnl=p.d*(px-p.e)/p.e*p.n-p.n*FEE;S.bal+=pnl;S.trades.push({d:p.d,e:p.e,x:px,n:Math.round(p.n),t0:p.t,t1:C[S.i].t,pnl:Math.round(pnl*100)/100,w:why});S.pos=null;lines()}
+function step(){if(S.i>=C.length-1){if(!dataEnd)fetchMore();return false}
+ S.i++;const k=C[S.i];const p=S.pos;
+ if(p){let hit=null;if(p.d>0){if(p.sl&&k.l<=p.sl)hit=[p.sl,'SL'];else if(p.tp&&k.h>=p.tp)hit=[p.tp,'TP']}else{if(p.sl&&k.h>=p.sl)hit=[p.sl,'SL'];else if(p.tp&&k.l<=p.tp)hit=[p.tp,'TP']}
+  if(hit)closePos(hit[0],hit[1]);
+  const worst=p&&S.pos?(p.d>0?k.l:k.h):k.c;const eW=equity(worst);S.peak=Math.max(S.peak,eW);S.mdd=Math.max(S.mdd,(S.peak-eW)/S.peak*100)}
+ const e=equity(k.c);S.peak=Math.max(S.peak,e);S.mdd=Math.max(S.mdd,(S.peak-e)/S.peak*100);
+ if(C.length-S.i<1500)fetchMore();return true}
+function ui(push){const k=C[S.i];if(!k)return;if(push)ser.update(bar(k));
+ const d=new Date(k.t);$('date').innerHTML=`<b>${d.toLocaleDateString(EN?'en-US':'tr-TR',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'})}</b> ${d.toISOString().slice(11,16)} UTC · BTC/USDT 15m · <b>${fmt(k.c)}</b>`;
+ const yr=(k.t-START)/(Math.min(END,C.length&&dataEnd?C[C.length-1].t+STEP:END)-START);$('pg').style.width=Math.min(100,yr*100)+'%';
+ const e=equity(k.c),pr=(e/10000-1)*100;$('eq').textContent=fmt(e)+' $';$('pl').textContent=(pr>=0?'+':'')+pr.toFixed(2)+'%';$('pl').className=pr>=0?'ok':'no';
+ $('dd').textContent=S.mdd.toFixed(2)+'%';$('dd').className=S.mdd<=20?'ok':'no';$('tr').textContent=S.trades.length;$('tr').className=S.trades.length>=30?'ok':'';
+ const p=S.pos;$('pos').innerHTML=p?`<b style="color:${p.d>0?'#00e676':'#ff5c6c'}">${T.open}: ${p.d>0?'LONG':'SHORT'}</b> · ${T.entry} ${fmt(p.e)} · ${T.size} ${fmt(p.n)} $<br>${T.upl}: <b>${fmt(p.d*(k.c-p.e)/p.e*p.n)} $</b><div class="row" style="margin-top:6px"><button class="btn g" id="bc">${T.close}</button></div>`:T.nopos;
+ if(p)$('bc').onclick=()=>{closePos(C[S.i].c,'M');save();ui()};
+ $('bl').disabled=$('bs').disabled=!!p;
+ const atEnd=dataEnd&&S.i>=C.length-1;$('fin').disabled=!atEnd;$('fin').textContent=atEnd?T.fin:T.fin+' · '+T.finw}
+let timer=null,speed=8;
+function play(on){if(timer){clearInterval(timer);timer=null}$('bp').textContent=on?T.bpa:T.bp;if(!on){save();return}
+ timer=setInterval(()=>{const n=Math.max(1,Math.round(speed/10));let moved=false;for(let j=0;j<n;j++){if(step())moved=true;else break}if(moved){if(n>3)full();else ser.update(bar(C[S.i]))}ui(false);if(!moved&&dataEnd&&S.i>=C.length-1)play(false)},100)}
+function jump(ms){play(false);const target=C[S.i].t+ms;let g=0;const run=async()=>{while(C[S.i].t<target){if(!step()){if(dataEnd)break;await fetchMore();if(++g>50)break}}full();ui();save()};run()}
+function order(dir){const n=+$('amt').value,px=C[S.i].c;if(!(n>=10)||n>S.bal){alert(T.big);return}
+ const sl=+$('sl').value||0,tp=+$('tp').value||0;S.pos={d:dir,e:px,n:n,sl:sl,tp:tp,t:C[S.i].t};S.bal-=n*FEE;lines();save();ui()}
+async function finish(){if(!confirm(T.conf))return;if(S.pos)closePos(C[S.i].c,'END');play(false);
+ const e=S.bal,pr=(e/10000-1)*100,w=S.trades.filter(t=>t.pnl>0).length;
+ const o={type:'finish',name:S.name,email:S.email,lang:EN?'en':'tr',balance:Math.round(e*100)/100,profitPct:Math.round(pr*100)/100,maxDD:Math.round(S.mdd*100)/100,trades:S.trades.length,winRate:S.trades.length?Math.round(w/S.trades.length*1000)/10:0,log:S.trades};
+ $('fin').disabled=true;let r;try{r=await api(o)}catch(x){alert(T.net);$('fin').disabled=false;return}
+ S.done=1;S.result=r;save();showRes(r,o)}
+function showRes(r,o){$('intro').style.display='none';$('game').style.display='none';const el=$('res');el.style.display='block';
+ if(r&&r.used&&!r.code&&r.ok===0){el.innerHTML=`<h1>${T.used}</h1>`;return}
+ const st=o?`<div class="box" style="text-align:left">${T.eq}: <b>${fmt(o.balance)} $</b> · ${T.pl}: <b>${o.profitPct}%</b> · ${T.dd}: <b>${o.maxDD}%</b> · ${T.tr}: <b>${o.trades}</b></div>`:'';
+ el.innerHTML=r&&r.pass?`<div class="oy">${T.oy}</div><h1>${T.pass}</h1><p>${T.code}</p><div class="code">${r.code}</div><p>${T.passp}</p>${st}`:`<h1>${T.fail}</h1><p>${T.failp}</p>${st}`}
+async function startGame(){$('intro').style.display='none';$('game').style.display='block';initChart();
+ while(C.length<=S.i+5&&!dataEnd){await fetchMore()}$('ld').style.display='none';if(S.i>=C.length)S.i=C.length-1;full();lines();ui()}
+$('go').onclick=async()=>{const nm=$('nm').value.trim(),em=$('em').value.trim().toLowerCase();$('err').textContent='';
+ if(nm.length<2||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){$('err').textContent=T.bad;return}
+ $('go').disabled=true;let r;try{r=await api({type:'start',name:nm,email:em,lang:EN?'en':'tr'})}catch(x){$('err').textContent=T.net;$('go').disabled=false;return}
+ if(!r.ok){$('err').textContent=r.used?T.used:T.bad;$('go').disabled=false;return}
+ S={name:nm,email:em,i:0,bal:10000,pos:null,trades:[],peak:10000,mdd:0};save();startGame()};
+$('b1').onclick=()=>{play(false);if(step())ser.update(bar(C[S.i]));ui();save()};$('bp').onclick=()=>play(!timer);
+$('bd').onclick=()=>jump(86400000);$('bw').onclick=()=>jump(7*86400000);
+document.querySelectorAll('.sp').forEach(b=>b.onclick=()=>{speed=+b.dataset.s;document.querySelectorAll('.sp').forEach(x=>x.style.borderColor='');b.style.borderColor='#00e676'});
+$('bl').onclick=()=>order(1);$('bs').onclick=()=>order(-1);$('fin').onclick=finish;
+window.addEventListener('beforeunload',save);
+if(S&&S.done)showRes(S.result,null);else if(S&&S.email)startGame();
+</script></body></html>
