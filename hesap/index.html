@@ -1,0 +1,110 @@
+<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pozisyon Hesaplayıcı · TradingFortress</title><link rel="icon" href="/icons/favicon-32.png"><meta name="theme-color" content="#0b0f19">
+<meta name="description" content="Ücretsiz pozisyon büyüklüğü hesaplayıcı: bakiye, risk yüzdesi, giriş ve stop ile kaç adet alacağını, teminatı ve likidasyon fiyatını hesapla.">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b0f17;color:#d8dce6;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+a{color:#29b6f6}.top{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;border-bottom:1px solid #1c2230}.top a{text-decoration:none}.top b{color:#fff;font-size:17px}.top b span{color:#00e676}
+.wrap{max-width:980px;margin:22px auto;padding:0 16px}
+h1{color:#fff;font-size:30px;margin:6px 0 6px}h1 span{color:#00e676}.lead{color:#9aa3b5;font-size:15px;margin:0 0 16px;line-height:1.5}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:820px){.grid{grid-template-columns:1fr}}
+.card{background:#121826;border:1px solid #232a3a;border-radius:14px;padding:16px 18px}
+.card h2{font-size:14px;letter-spacing:.08em;text-transform:uppercase;color:#00e676;margin:0 0 10px}
+label{display:block;font-size:13px;color:#9aa3b5;margin-top:10px}
+input{width:100%;background:#0f1420;border:1.5px solid #2a3346;color:#fff;border-radius:10px;padding:11px 12px;font-size:16px;margin-top:5px}
+input:focus{outline:none;border-color:#00e676}
+.row{display:flex;gap:8px}.row>div{flex:1}
+.seg{display:flex;gap:6px;margin-top:6px}.seg button{flex:1;background:#0f1420;border:1.5px solid #2a3346;color:#c3c8d4;border-radius:10px;padding:10px 6px;font-size:14px;font-weight:700;cursor:pointer}
+.seg button.on{border-color:#00e676;color:#00e676;background:#00e67612}.seg button.on.sh{border-color:#ff5c6c;color:#ff5c6c;background:#ff5c6c12}
+.lv button{padding:8px 4px;font-size:13px}.lv button.on{border-color:#ffc107;color:#ffc107;background:#ffc10712}
+.chk{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:14px;color:#c3c8d4;cursor:pointer}.chk input{width:auto;margin:0}
+.big{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.k{background:#0f1520;border:1px solid #232a3a;border-radius:12px;padding:10px 12px}.k span{display:block;font-size:12px;color:#8a93a6}.k b{display:block;color:#fff;font-size:21px;margin-top:2px}
+.k.main{grid-column:1/-1;border-color:#00e67666;background:#00e6760c}.k.main b{font-size:28px;color:#00e676}
+.k.r b{color:#ff5c6c}.k.y b{color:#ffc107}
+.msg{margin-top:10px;border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.45}.msg.ok{background:#00e67610;border:1px solid #00e67655;color:#b9f6ca}.msg.bad{background:#ff5c6c12;border:1px solid #ff5c6c66;color:#ffb3ba}.msg.warn{background:#ffc10712;border:1px solid #ffc10766;color:#ffe08a}
+table{width:100%;border-collapse:collapse;margin-top:8px;font-size:14px}th{color:#8a93a6;font-weight:600;text-align:left;padding:6px 8px;border-bottom:1px solid #232a3a}td{padding:7px 8px;border-bottom:1px solid #1a2030}td.g{color:#00e676;font-weight:700}td.r{color:#ff5c6c;font-weight:700}
+.note{font-size:12.5px;color:#6b7488;margin-top:14px;line-height:1.5}
+.cta{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}.cta a{text-decoration:none;font-weight:800;border-radius:12px;padding:11px 16px;font-size:14px}.cta .a{background:linear-gradient(135deg,#00c853,#00e676);color:#04160b}.cta .b{background:#1c2433;color:#e6e9f0;border:1px solid #2a3346}
+.formula{font-size:13px;color:#9aa3b5;background:#0f1520;border:1px dashed #2a3346;border-radius:10px;padding:8px 10px;margin-top:10px;line-height:1.6}.formula b{color:#ffd54f}
+</style></head><body>
+<div class="top"><a href="/"><b>Trading<span>Fortress</span></b></a><a href="/egitim/" id="tback">← Eğitimler</a></div>
+<div class="wrap">
+<h1 id="t_h"></h1><p class="lead" id="t_p"></p>
+<div class="grid">
+ <div class="card">
+  <h2 id="t_in"></h2>
+  <div class="seg" id="dir"><button data-d="1" class="on" id="bL"></button><button data-d="-1" class="sh" id="bS"></button></div>
+  <div class="row"><div><label id="l_bal"></label><input id="bal" type="number" inputmode="decimal" step="any" value="10000"></div><div><label id="l_risk"></label><input id="risk" type="number" inputmode="decimal" step="0.1" value="1"></div></div>
+  <div class="row"><div><label id="l_e"></label><input id="e" type="number" inputmode="decimal" step="any"></div><div><label id="l_s"></label><input id="s" type="number" inputmode="decimal" step="any"></div></div>
+  <label id="l_lev"></label>
+  <div class="seg lv" id="lev"><button data-l="1" class="on">1x</button><button data-l="2">2x</button><button data-l="3">3x</button><button data-l="5">5x</button><button data-l="10">10x</button><button data-l="20">20x</button><button data-l="50">50x</button></div>
+  <label class="chk"><input type="checkbox" id="lot"><span id="l_lot"></span></label>
+  <div class="formula" id="t_f"></div>
+ </div>
+ <div class="card">
+  <h2 id="t_out"></h2>
+  <div class="big">
+   <div class="k main"><span id="o_qty_l"></span><b id="o_qty">—</b></div>
+   <div class="k r"><span id="o_risk_l"></span><b id="o_risk">—</b></div>
+   <div class="k"><span id="o_not_l"></span><b id="o_not">—</b></div>
+   <div class="k y"><span id="o_mar_l"></span><b id="o_mar">—</b></div>
+   <div class="k"><span id="o_liq_l"></span><b id="o_liq">—</b></div>
+  </div>
+  <div id="msgs"></div>
+  <table id="tg"></table>
+ </div>
+</div>
+<div class="cta"><a class="a" href="/egitim/" id="c1"></a><a class="b" href="/app/" id="c2"></a></div>
+<p class="note" id="t_n"></p>
+</div>
+<script>
+const P=new URLSearchParams(location.search);const EN=P.get('l')=='en'||(P.get('l')!='tr'&&!/^tr/i.test(navigator.language||''));
+const T=EN?{h:'Position <span>Calculator</span>',p:'Enter your balance, how much you want to risk and your stop. You will see how much to buy, the margin and where the liquidation price is.',in:'Your trade',out:'Result',L:'▲ Long',S:'▼ Short',bal:'Balance ($ / TL)',risk:'Risk per trade (%)',e:'Entry price',s:'Stop price',lev:'Leverage (futures)',lot:'Whole units only (stocks / lots)',
+f:'<b>Amount = (Balance × Risk %) ÷ |Entry − Stop|</b><br>Position = Amount × Entry · Margin = Position ÷ Leverage',
+qty:'Amount to buy / sell',rk:'Loss if stopped',not:'Position size',mar:'Margin needed',liq:'Liquidation price (approx.)',none:'none',
+need:'Enter entry and stop price.',sideL:'For a long, the stop must be below the entry.',sideS:'For a short, the stop must be above the entry.',
+marBad:'The margin is more than your balance. Use higher leverage or a wider stop with a smaller position.',liqBad:'Liquidation comes BEFORE your stop. Lower the leverage, or this trade can wipe out the margin.',liqWarn:'Liquidation is close to your stop. A fast wick can liquidate you; consider lower leverage.',ok:'Stop comes well before liquidation. Risk is under control.',
+hi:'Risk above 2% per trade is dangerous. Most professionals risk 0.5–1%.',tgt:'Target',price:'Price',prof:'Profit',c1:'Risk Management course →',c2:'Open the free chart →',
+n:'Approximate calculation. Fees, funding and exchange-specific maintenance margin are not included, so the real liquidation price is a little closer. Educational tool, not investment advice.'}:
+{h:'Pozisyon <span>Hesaplayıcı</span>',p:'Bakiyeni, ne kadar riske gireceğini ve stopunu yaz. Kaç adet alacağını, teminatı ve likidasyon fiyatını hemen gör.',in:'İşlemin',out:'Sonuç',L:'▲ Long (alış)',S:'▼ Short (satış)',bal:'Bakiye ($ / TL)',risk:'İşlem başı risk (%)',e:'Giriş fiyatı',s:'Stop fiyatı',lev:'Kaldıraç (vadeli)',lot:'Tam sayı adet (hisse / lot)',
+f:'<b>Adet = (Bakiye × Risk %) ÷ |Giriş − Stop|</b><br>Pozisyon = Adet × Giriş · Teminat = Pozisyon ÷ Kaldıraç',
+qty:'Alınacak / satılacak adet',rk:'Stop olursa kayıp',not:'Pozisyon büyüklüğü',mar:'Gereken teminat',liq:'Likidasyon fiyatı (yaklaşık)',none:'yok',
+need:'Giriş ve stop fiyatını yaz.',sideL:'Long işlemde stop girişin altında olmalı.',sideS:'Short işlemde stop girişin üstünde olmalı.',
+marBad:'Gereken teminat bakiyenden fazla. Kaldıracı artır ya da daha küçük pozisyonla çalış.',liqBad:'Likidasyon stopundan ÖNCE geliyor. Kaldıracı düşür; yoksa bu işlem teminatın tamamını götürebilir.',liqWarn:'Likidasyon stopuna yakın. Sert bir fitil seni likide edebilir; kaldıracı düşürmeyi düşün.',ok:'Stop, likidasyondan çok önce çalışıyor. Risk kontrol altında.',
+hi:'İşlem başına %2\'nin üstü tehlikelidir. Profesyonellerin çoğu %0,5–1 risk alır.',tgt:'Hedef',price:'Fiyat',prof:'Kazanç',c1:'Risk Yönetimi eğitimi →',c2:'Ücretsiz grafiği aç →',
+n:'Yaklaşık hesaptır. Komisyon, fonlama ve borsaya özel bakım teminatı dahil değildir; gerçek likidasyon fiyatı biraz daha yakındır. Eğitim amaçlı araçtır, yatırım tavsiyesi değildir.'};
+const $=id=>document.getElementById(id);
+document.documentElement.lang=EN?'en':'tr';if(EN){$('tback').textContent='← Courses';$('tback').href='/egitim/en.html'}
+$('t_h').innerHTML=T.h;$('t_p').textContent=T.p;$('t_in').textContent=T.in;$('t_out').textContent=T.out;$('bL').textContent=T.L;$('bS').textContent=T.S;
+['bal','risk','e','s','lev','lot'].forEach(k=>$('l_'+k).textContent=T[k]);$('t_f').innerHTML=T.f;
+$('o_qty_l').textContent=T.qty;$('o_risk_l').textContent=T.rk;$('o_not_l').textContent=T.not;$('o_mar_l').textContent=T.mar;$('o_liq_l').textContent=T.liq;
+$('c1').textContent=T.c1;$('c2').textContent=T.c2;$('t_n').textContent=T.n;if(EN)$('c1').href='/egitim/en.html';
+let D=1,L=1;
+const loc=EN?'en-US':'tr-TR';
+function fm(v,d){if(!isFinite(v))return '—';const a=Math.abs(v);if(d==null)d=a>=1000?2:a>=1?2:a>=0.01?4:6;return v.toLocaleString(loc,{minimumFractionDigits:0,maximumFractionDigits:d})}
+function qf(v){if(!isFinite(v))return '—';const a=Math.abs(v);const d=a>=100?2:a>=1?4:a>=0.001?6:8;return v.toLocaleString(loc,{maximumFractionDigits:d})}
+function calc(){const bal=+$('bal').value,rp=+$('risk').value,e=+$('e').value,s=+$('s').value,lot=$('lot').checked;const ms=[];
+ const set=(id,v)=>$(id).textContent=v;
+ if(!(bal>0&&rp>0&&e>0&&s>0)){['o_qty','o_risk','o_not','o_mar','o_liq'].forEach(i=>set(i,'—'));$('tg').innerHTML='';$('msgs').innerHTML=`<div class="msg warn">${T.need}</div>`;return}
+ if(D>0&&s>=e||D<0&&s<=e){['o_qty','o_risk','o_not','o_mar','o_liq'].forEach(i=>set(i,'—'));$('tg').innerHTML='';$('msgs').innerHTML=`<div class="msg bad">${D>0?T.sideL:T.sideS}</div>`;return}
+ const r$=bal*rp/100,per=Math.abs(e-s);let q=r$/per;if(lot)q=Math.floor(q);
+ const loss=q*per,not=q*e,mar=not/L;
+ let liq=null;if(L>1)liq=D>0?e*(1-1/L+0.005):e*(1+1/L-0.005);
+ set('o_qty',qf(q));set('o_risk',fm(loss)+(EN?' ('+fm(loss/bal*100,2)+'%)':' (%'+fm(loss/bal*100,2)+')'));set('o_not',fm(not));set('o_mar',fm(mar));set('o_liq',liq?fm(liq):T.none);
+ if(rp>2)ms.push(['warn',T.hi]);
+ if(mar>bal)ms.push(['bad',T.marBad]);
+ if(liq){const beyond=D>0?liq>=s:liq<=s;const gap=Math.abs(liq-s)/e;if(beyond)ms.push(['bad',T.liqBad]);else if(gap<Math.abs(e-s)/e*0.5)ms.push(['warn',T.liqWarn]);else ms.push(['ok',T.ok])}else if(mar<=bal)ms.push(['ok',T.ok]);
+ $('msgs').innerHTML=ms.map(([c,t])=>`<div class="msg ${c}">${t}</div>`).join('');
+ let h=`<tr><th>${T.tgt}</th><th>${T.price}</th><th>${T.prof}</th></tr>`;
+ [1,2,3].forEach(k=>{const p=e+D*k*per;if(p<=0)return;h+=`<tr><td>${k}R</td><td>${fm(p)}</td><td class="g">+${fm(q*per*k)}</td></tr>`});
+ h+=`<tr><td>Stop</td><td>${fm(s)}</td><td class="r">−${fm(loss)}</td></tr>`;$('tg').innerHTML=h}
+document.querySelectorAll('#dir button').forEach(b=>b.onclick=()=>{D=+b.dataset.d;document.querySelectorAll('#dir button').forEach(x=>x.classList.toggle('on',x===b));calc()});
+document.querySelectorAll('#lev button').forEach(b=>b.onclick=()=>{L=+b.dataset.l;document.querySelectorAll('#lev button').forEach(x=>x.classList.toggle('on',x===b));calc()});
+['bal','risk','e','s','lot'].forEach(k=>$(k).addEventListener('input',calc));
+// prefill from URL (book QR codes)
+if(P.get('b'))$('bal').value=P.get('b');if(P.get('r'))$('risk').value=P.get('r');if(P.get('e'))$('e').value=P.get('e');if(P.get('s'))$('s').value=P.get('s');if(P.get('lot')=='1')$('lot').checked=true;
+if(P.get('d')=='-1')document.querySelector('#dir [data-d="-1"]').click();
+if(P.get('lev')){const b=document.querySelector(`#lev [data-l="${P.get('lev')}"]`);if(b)b.click()}
+calc();
+</script>
+</body></html>
