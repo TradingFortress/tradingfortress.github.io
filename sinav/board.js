@@ -24,7 +24,7 @@ var CSS='.tft{position:fixed;left:0;right:0;bottom:0;z-index:999;height:40px;dis
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function run(el){
  var l=(el.getAttribute('data-l')||'tr').slice(0,2);var T=TX[l]||TX.en;var hub=el.getAttribute('data-hub')||'/egitim/';
- if(!document.getElementById('tfb-css')){var st=document.createElement('style');st.id='tfb-css';st.textContent=CSS;document.head.appendChild(st)}
+ if(!document.getElementById('tfb-css2')){var st=document.createElement('style');st.id='tfb-css2';st.textContent=CSS;document.head.appendChild(st)}
  el.innerHTML='<div class="tfb"><h2>'+T.t+'</h2><p class="tfs">'+T.s+'</p><div class="tfbody"><div class="em">'+T.ld+'</div></div></div>';
  var body=el.querySelector('.tfbody');if(!el.id)el.id='basari-tablosu';var tl=el.getAttribute('data-tl')||(l=='tr'?'/egitim/':'/egitim/'+l+'.html');
  fetch(API).then(function(r){return r.json()}).then(function(d){ticker(d,T,tl,el.id);
