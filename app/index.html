@@ -3874,12 +3874,18 @@ function goDateDlg(){if(S.replay){toast('Tarihe git','Tekrar oynatma modunda kul
   [{t:'Vazgeç',cls:'g'},{t:'Git',f:()=>{const dv=$('#gdD').value;if(!dv)return false;const mn=hm($('#gdT').value)??720,[Y,M,D]=dv.split('-').map(Number);goToDate(new Date(Y,M-1,D,Math.floor(mn/60),mn%60).getTime()/1000)}}])}
 async function goToDate(ts){const r0=main.timeScale().getVisibleLogicalRange(),w0=r0?r0.to-r0.from:150;
  if(S.full.length&&!S.noMore&&!S.loadingMore){const st=TFSEC[S.tf]||stepSec(),need=ts-Math.ceil(w0/2+20)*st;
-  if(need<S.full[0].time){S.loadingMore=true;const key=S.key,tf=S.tf;let acc=[],first=S.full[0].time,g=0,empty=0,tel=null;
-   try{while(first>need&&g<400){if(g===2){tel=document.createElement('div');tel.className='toast';tel.innerHTML='<b>'+esc('Tarihe git')+'</b>'+esc('Geçmiş veriler yükleniyor…');$('#toasts').appendChild(tel)}
-     let j=[];try{j=(await fetchK(key,tf,1000,first)).filter(c=>c.time<first)}catch(e){await new Promise(z=>setTimeout(z,1200))}
+  if(need<S.full[0].time){S.loadingMore=true;const key=S.key,tf=S.tf;let acc=[],first=S.full[0].time,g=0,fails=0,par=6,tel=null;
+   try{while(first>need&&g<400){if(g>=6&&!tel){tel=document.createElement('div');tel.className='toast';tel.innerHTML='<b>'+esc('Tarihe git')+'</b>'+esc('Geçmiş veriler yükleniyor…');$('#toasts').appendChild(tel)}
+     const ends=[];for(let k=0;k<par;k++)ends.push(first-k*1000*st);
+     const res=await Promise.all(ends.map(e=>fetchK(key,tf,1000,e).then(j=>j.filter(c=>c.time<e)).catch(()=>null)));
      if(key!==S.key||tf!==S.tf)return;
-     if(!j.length){if(++empty>=3){S.noMore=true;break}await new Promise(z=>setTimeout(z,600));continue}
-     empty=0;acc=j.concat(acc);first=j[0].time;g++}
+     let got=[],lo=first,end0=false;
+     for(let k=0;k<res.length;k++){const j=res[k];if(j==null)break;if(!j.length){if(k===0)end0=true;break}
+      if(k>0&&j[j.length-1].time<lo-st*1.5)break;
+      got=j.concat(got);lo=Math.min(lo,j[0].time);g++;if(j.length<900)par=1}
+     if(!got.length){if(++fails>=3){if(end0)S.noMore=true;break}await new Promise(z=>setTimeout(z,end0?600:1000));continue}
+     fails=0;got.sort((a,b)=>a.time-b.time);got=got.filter((c,x)=>!x||c.time!==got[x-1].time);
+     acc=got.concat(acc);first=got[0].time}
     if(acc.length&&key===S.key&&tf===S.tf){S.full=acc.concat(S.full);S.data=S.full;mainS.setData(mainData());computeAll(true);dirty()}
    }finally{S.loadingMore=false;if(tel)tel.remove()}}}
  const l=t2l(ts),r=main.timeScale().getVisibleLogicalRange(),w=r?r.to-r.from:w0;main.timeScale().setVisibleLogicalRange({from:l-w/2,to:l+w/2});
