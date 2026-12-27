@@ -115,7 +115,7 @@ function closePart(f){const p=S.pos;if(!p)return;if(f>=1){closePos(C[S.i].c,'M')
 function addPos(){const p=S.pos;if(!p)return;const a=+$('amt').value,px=C[S.i].c;if(!(a>=10)||p.n+a>S.bal){msg(T.big);return}const q=p.n/p.e+a/px;p.n+=a;p.e=p.n/q;p.nm=Math.max(p.nm||0,p.n);S.bal-=a*FEE;msg('');lines();save();ui()}
 function step(){if(S.i>=C.length-1){if(!dataEnd)fetchMore();return false}
  S.i++;const k=C[S.i];const p=S.pos;
- if(p){let hit=null;if(p.d>0){if(p.sl&&k.l<=p.sl)hit=[p.sl,'SL'];else if(p.tp&&k.h>=p.tp)hit=[p.tp,'TP']}else{if(p.sl&&k.h>=p.sl)hit=[p.sl,'SL'];else if(p.tp&&k.l<=p.tp)hit=[p.tp,'TP']}
+ if(p){let hit=null;if(p.d>0){if(p.sl&&k.l<=p.sl)hit=[Math.min(p.sl,k.o),'SL'];else if(p.tp&&k.h>=p.tp)hit=[Math.max(p.tp,k.o),'TP']}else{if(p.sl&&k.h>=p.sl)hit=[Math.max(p.sl,k.o),'SL'];else if(p.tp&&k.l<=p.tp)hit=[Math.min(p.tp,k.o),'TP']}
   if(hit)closePos(hit[0],hit[1]);
   const worst=p&&S.pos?(p.d>0?k.l:k.h):k.c;const eW=equity(worst);S.peak=Math.max(S.peak,eW);S.mdd=Math.max(S.mdd,(S.peak-eW)/S.peak*100)}
  const e=equity(k.c);S.peak=Math.max(S.peak,e);S.mdd=Math.max(S.mdd,(S.peak-e)/S.peak*100);
