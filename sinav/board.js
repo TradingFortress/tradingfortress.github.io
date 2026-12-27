@@ -26,8 +26,8 @@ function run(el){
  var l=(el.getAttribute('data-l')||'tr').slice(0,2);var T=TX[l]||TX.en;var hub=el.getAttribute('data-hub')||'/egitim/';
  if(!document.getElementById('tfb-css2')){var st=document.createElement('style');st.id='tfb-css2';st.textContent=CSS;document.head.appendChild(st)}
  el.innerHTML='<div class="tfb"><h2>'+T.t+'</h2><p class="tfs">'+T.s+'</p><div class="tfbody"><div class="em">'+T.ld+'</div></div></div>';
- var body=el.querySelector('.tfbody');if(!el.id)el.id='basari-tablosu';var tl=el.getAttribute('data-tl')||(l=='tr'?'/egitim/':'/egitim/'+l+'.html');
- fetch(API).then(function(r){return r.json()}).then(function(d){ticker(d,T,tl,el.id);
+ el.style.display='none';var body=el.querySelector('.tfbody');if(!el.id)el.id='basari-tablosu';var tl=el.getAttribute('data-tl')||(l=='tr'?'/egitim/':'/egitim/'+l+'.html');
+ fetch(API).then(function(r){return r.json()}).then(function(d){if(!d||!d.list||!d.list.length){el.style.display='none';return}el.style.display='';ticker(d,T,tl,el.id);
   var cnt=d.pass>0?'<div class="tfc"><div><b>'+(d.fin||0)+'</b>'+T.fin+'</div><div><b>'+(d.pass||0)+'</b>'+T.pass+'</div></div>':'';
   if(!d.list||!d.list.length){body.innerHTML=cnt+'<div class="em">'+T.e+'<br><a href="'+hub+'">'+T.go+'</a></div>';return}
   var h='<div class="tw"><table><tr>'+T.h.map(function(x){return'<th>'+x+'</th>'}).join('')+'</tr>';
