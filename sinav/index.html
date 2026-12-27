@@ -34,7 +34,7 @@ label{font-size:13px;color:#9aa3b5}
  <div class="oy" id="t_oy"></div><h1 id="t_h"></h1><p id="t_p" style="color:#b8bfcc;font-size:16px"></p>
  <div class="box"><ul id="t_rules" style="padding-left:18px;margin:0"></ul></div>
  <div class="box gold" id="t_prize"></div>
- <div class="box"><label id="t_name"></label><input id="nm" maxlength="60" autocomplete="name"><div style="height:10px"></div><label id="t_mail"></label><input id="em" type="email" maxlength="120" autocomplete="email">
+ <div class="box"><label id="t_name"></label><input id="nm" maxlength="60" autocomplete="name"><div style="height:10px"></div><label id="t_mail"></label><input id="em" type="email" maxlength="120" autocomplete="email"><div style="height:10px"></div><label id="t_code"></label><input id="cd" maxlength="20" autocomplete="off" spellcheck="false" style="text-transform:uppercase;letter-spacing:.08em;font-weight:700"><div style="font-size:12px;color:#8a93a6;margin-top:5px" id="t_codeh"></div>
  <p style="font-size:12.5px;color:#8a93a6" id="t_note"></p><button class="btn" id="go" style="width:100%;margin-top:6px"></button><div class="err" id="err"></div></div>
 </div>
 <div id="game"><div class="gw"><div id="chart"><div class="load" id="ld"></div></div>
@@ -60,7 +60,7 @@ const P=new URLSearchParams(location.search);const EN=P.get('l')=='en'||(P.get('
 const T=EN?{oy:'🏆 COURSES WITH A CHALLENGE & REWARDS',h:'Trader Exam: <span>prove what you learned</span>',p:'Trade all of 2026 on the BTC/USDT 15-minute chart with replay, starting with a $10,000 virtual balance.',
 rules:['You start with <b>$10,000</b> virtual money. No real money is used.','The chart starts on <b>January 1, 2026</b>. Candles open one by one; you cannot see the future.','Open long or short positions, use stop and target. Fee: 0.04% per trade.','Your progress is saved in this browser; you can continue later.','<b>One attempt per email.</b> When you reach the end, press "Finish exam"; your result is sent automatically.'],
 prize:'<b>To pass:</b> finish the year in profit, never let your balance drop more than 20%, and make at least 30 trades.<br><br>🏆 Those who pass get a <b>30% discount code</b> and a <b>personal invitation to our VIP group</b>!',
-name:'Your name',mail:'Your email',note:'Your result and email are only used to evaluate the exam and contact you.',go:'Start the exam',back:'← Courses',
+name:'Your name',mail:'Your email',code:'Course code',codeh:'🔒 The exam is for course students only. You will find your code on the last page of your course book.',badc:'Invalid course code. You can find it on the last page of your course book.',note:'Your result and email are only used to evaluate the exam and contact you.',go:'Start the exam',back:'← Courses',
 used:'This email has already taken the exam.',bad:'Please enter your name and a valid email.',net:'Connection error. Please try again.',load:'Loading chart…',
 eq:'Balance',pl:'Profit',dd:'Max drawdown',tr:'Trades',b1:'+1 candle',bp:'▶ Play',bpa:'⏸ Pause',bd:'+1 day',bw:'+1 week',sp:'Speed',pk:'🎯 Pick on chart',pkon:'Click a price on the chart…',hint:'Tip: drag the SL/TP lines on the chart to move them.',eL:'Long: stop must be below the price, target above it.',eS:'Short: stop must be above the price, target below it.',amt:'Margin ($)',lev:'Leverage',nt:'Trade size',mg:'Margin',liq:'Liquidation',liqd:'Liquidated! The margin was lost.',sl:'Stop (optional)',tp:'Target (optional)',bl:'▲ Long (buy)',bs:'▼ Short (sell)',
 fin:'Finish exam',finw:'Available at the end of the year',nopos:'No open position',add:'+ Add',c25:'Close 25%',c50:'Close 50%',call:'Close all',rp:'Realized',addh:'"+ Add" adds the margin entered below, with the same leverage, at the current price.',open:'Open',close:'Close position',entry:'Entry',size:'Size',upl:'Open P/L',
@@ -69,7 +69,7 @@ pass:'Congratulations, you passed! 🎉',fail:'Not this time',c1:'Finish the yea
 :{oy:'🏆 ÖDÜLLÜ YARIŞMALI EĞİTİMLER',h:'Trader Sınavı: <span>öğrendiğini kanıtla</span>',p:'10.000 $ sanal bakiyeyle başla, 2026\'nın tamamını BTC/USDT 15 dakikalık grafikte tekrar oynatmayla işlem yap.',
 rules:['<b>10.000 $</b> sanal parayla başlarsın. Gerçek para kullanılmaz.','Grafik <b>1 Ocak 2026</b>\'dan başlar. Mumlar tek tek açılır, geleceği göremezsin.','Alış (long) ya da satış (short) aç, stop ve hedef kullan. İşlem başına komisyon: %0,04.','İlerlemen bu tarayıcıda kaydedilir, istediğin zaman kaldığın yerden devam edebilirsin.','<b>Her e-posta ile tek hak.</b> Sona gelince "Sınavı bitir"e bas, sonucun otomatik gönderilir.'],
 prize:'<b>Başarı şartı:</b> yılı kârla bitir, bakiyen hiçbir zaman %20\'den fazla düşmesin, en az 30 işlem yap.<br><br>🏆 Başarılı olanlara <b>%30 indirim kodu</b> ve <b>VIP grubumuza bizzat davet</b>!',
-name:'Adın',mail:'E-posta adresin',note:'Sonucun ve e-postan sadece sınavı değerlendirmek ve sana ulaşmak için kullanılır.',go:'Sınava başla',back:'← Eğitimler',
+name:'Adın',mail:'E-posta adresin',code:'Eğitim kodu',codeh:'🔒 Sınav eğitimi alanlara özeldir. Kodun, eğitim kitabının son sayfasında yazar.',badc:'Eğitim kodu geçersiz. Kodu eğitim kitabının son sayfasında bulabilirsin.',note:'Sonucun ve e-postan sadece sınavı değerlendirmek ve sana ulaşmak için kullanılır.',go:'Sınava başla',back:'← Eğitimler',
 used:'Bu e-posta ile sınava zaten girilmiş.',bad:'Lütfen adını ve geçerli bir e-posta yaz.',net:'Bağlantı hatası. Tekrar dene.',load:'Grafik yükleniyor…',
 eq:'Bakiye',pl:'Kâr',dd:'En büyük düşüş',tr:'İşlem',b1:'+1 mum',bp:'▶ Oynat',bpa:'⏸ Durdur',bd:'+1 gün',bw:'+1 hafta',sp:'Hız',pk:'🎯 Grafikten seç',pkon:'Grafikte bir fiyata tıkla…',hint:'İpucu: SL/TP çizgilerini grafikte sürükleyerek taşıyabilirsin.',eL:'Long işlemde stop fiyatın altında, hedef üstünde olmalı.',eS:'Short işlemde stop fiyatın üstünde, hedef altında olmalı.',amt:'Teminat ($)',lev:'Kaldıraç',nt:'İşlem büyüklüğü',mg:'Teminat',liq:'Likidasyon',liqd:'Likide oldun! Teminat kaybedildi.',sl:'Stop (isteğe bağlı)',tp:'Hedef (isteğe bağlı)',bl:'▲ Alış (long)',bs:'▼ Satış (short)',
 fin:'Sınavı bitir',finw:'Yılın sonuna gelince açılır',nopos:'Açık pozisyon yok',add:'+ Ekle',c25:'%25 kapat',c50:'%50 kapat',call:'Tamamını kapat',rp:'Gerçekleşen',addh:'"+ Ekle" aşağıdaki teminatı aynı kaldıraçla, anlık fiyattan ekler.',open:'Açık',close:'Pozisyonu kapat',entry:'Giriş',size:'Büyüklük',upl:'Anlık kâr/zarar',
@@ -78,7 +78,7 @@ pass:'Tebrikler, başardın! 🎉',fail:'Bu sefer olmadı',c1:'Yılı kârla bit
 const $=id=>document.getElementById(id);document.documentElement.lang=EN?'en':'tr';document.title=(EN?'Trader Exam':'Trader Sınavı')+' · TradingFortress';
 $('tback').textContent=T.back;$('tback').href=EN?'/egitim/en.html':'/egitim/';
 $('t_oy').textContent=T.oy;$('t_h').innerHTML=T.h;$('t_p').textContent=T.p;$('t_rules').innerHTML=T.rules.map(r=>'<li>'+r+'</li>').join('');$('t_prize').innerHTML=T.prize;
-$('t_name').textContent=T.name;$('t_mail').textContent=T.mail;$('t_note').textContent=T.note;$('go').textContent=T.go;$('ld').textContent=T.load;
+$('t_name').textContent=T.name;$('t_code').textContent=T.code;$('t_codeh').textContent=T.codeh;if(P.get('k'))$('cd').value=P.get('k').toUpperCase();$('t_mail').textContent=T.mail;$('t_note').textContent=T.note;$('go').textContent=T.go;$('ld').textContent=T.load;
 ['eq','pl','dd','tr','sp','amt','sl','tp'].forEach(k=>$('l_'+k).textContent=T[k]);['b1','bd','bw','bl','bs'].forEach(k=>$(k).textContent=T[k]);$('bp').textContent=T.bp;$('rl').textContent=T.rl;
 const START=Date.UTC(2026,0,1),END=Date.UTC(2027,0,1),STEP=900000,FEE=0.0004,KEY='tf_exam_v1';
 let S=null;try{S=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}if(S&&S.email==='x@x.x')S=null;
@@ -147,7 +147,7 @@ function order(dir){const m=+$('amt').value,px=C[S.i].c,n=m*LEV;if(!(m>=10)||m>S
  const sl=+$('sl').value||0,tp=+$('tp').value||0;if(!okSide(dir,px,sl,tp)){msg(dir>0?T.eL:T.eS);return}msg('');S.pos={d:dir,e:px,n:n,m:m,lev:LEV,sl:sl,tp:tp,t:C[S.i].t};S.bal-=n*FEE;lines();save();ui()}
 async function finish(){if(!confirm(T.conf))return;if(S.pos)closePos(C[S.i].c,'END');play(false);
  const e=S.bal,pr=(e/10000-1)*100,w=S.trades.filter(t=>t.pnl>0).length;
- const o={type:'finish',name:S.name,email:S.email,lang:EN?'en':'tr',balance:Math.round(e*100)/100,profitPct:Math.round(pr*100)/100,maxDD:Math.round(S.mdd*100)/100,trades:S.trades.length,winRate:S.trades.length?Math.round(w/S.trades.length*1000)/10:0,log:S.trades};
+ const o={type:'finish',name:S.name,email:S.email,lang:(EN?'en':'tr')+(S.book?' · '+S.book:''),balance:Math.round(e*100)/100,profitPct:Math.round(pr*100)/100,maxDD:Math.round(S.mdd*100)/100,trades:S.trades.length,winRate:S.trades.length?Math.round(w/S.trades.length*1000)/10:0,log:S.trades};
  $('fin').disabled=true;let r;try{r=await api(o)}catch(x){alert(T.net);$('fin').disabled=false;return}
  S.done=1;S.result=r;S.out={balance:o.balance,profitPct:o.profitPct,maxDD:o.maxDD,trades:o.trades};save();showRes(r,o)}
 function showRes(r,o){$('intro').style.display='none';$('game').style.display='none';const el=$('res');el.style.display='block';
@@ -157,11 +157,14 @@ function showRes(r,o){$('intro').style.display='none';$('game').style.display='n
  el.innerHTML=r&&r.pass?`<div class="oy">${T.oy}</div><h1>${T.pass}</h1><p>${T.code}</p><div class="code">${r.code}</div><p>${T.passp}</p>${st}`:`<h1>${T.fail}</h1><p>${T.failp}</p>${st}`}
 async function startGame(){$('intro').style.display='none';$('game').style.display='block';initChart();chartEvents();syncInputs();
  while(C.length<=S.i+5&&!dataEnd){await fetchMore()}$('ld').style.display='none';if(S.i>=C.length)S.i=C.length-1;full();lines();ui()}
+const KH={"6e2ad885b1d681f5c2737dc2f0dc141f7c9c77fdedf6cd8e3f2841bfad4ec71d": "temel", "6c9f2b1df9e2ebbddfb0ba6862fcd258f91143a2cb94999f0e2533a6beacb1ec": "smc", "48665c6a9e3dc404453eaab84af35957f37bda696748e7e001e4a622e2a1b4b3": "form"};
+async function bookOf(c){c=(c||'').toUpperCase().replace(/\s+/g,'');if(!c)return null;try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('tf26|'+c));const h=[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');return KH[h]||null}catch(e){return null}}
 $('go').onclick=async()=>{const nm=$('nm').value.trim(),em=$('em').value.trim().toLowerCase();$('err').textContent='';
  if(nm.length<2||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){$('err').textContent=T.bad;return}
- $('go').disabled=true;let r;try{r=await api({type:'start',name:nm,email:em,lang:EN?'en':'tr'})}catch(x){$('err').textContent=T.net;$('go').disabled=false;return}
+ const bk=await bookOf($('cd').value);if(!bk){$('err').textContent=T.badc;return}
+ $('go').disabled=true;let r;try{r=await api({type:'start',name:nm,email:em,lang:(EN?'en':'tr')+' · '+bk})}catch(x){$('err').textContent=T.net;$('go').disabled=false;return}
  if(!r.ok){$('err').textContent=r.used?T.used:T.bad;$('go').disabled=false;return}
- S={name:nm,email:em,i:0,bal:10000,pos:null,trades:[],peak:10000,mdd:0};save();startGame()};
+ S={name:nm,email:em,book:bk,i:0,bal:10000,pos:null,trades:[],peak:10000,mdd:0};save();startGame()};
 $('b1').onclick=()=>{play(false);if(step())ser.update(bar(C[S.i]));ui();save()};$('bp').onclick=()=>play(!timer);
 $('bd').onclick=()=>jump(86400000);$('bw').onclick=()=>jump(7*86400000);
 let LEV=1;function upNt(){$('ntv').textContent=T.nt+': '+fmt((+$('amt').value||0)*LEV)+' $'+(LEV>1?' · '+T.lev+' '+LEV+'x':'')}
