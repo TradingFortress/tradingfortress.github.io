@@ -21,7 +21,7 @@ label{font-size:13px;color:#9aa3b5}
 .st .ok{color:#00e676}.st .no{color:#ff5c6c}
 .row{display:flex;gap:6px;flex-wrap:wrap}.row .btn{flex:1;padding:10px 8px;font-size:13.5px}
 .pp{background:#121826;border:1px solid #232a3a;border-radius:10px;padding:10px;font-size:13.5px}
-.pp input{margin-top:4px;padding:8px;font-size:14px}.pk{width:100%;margin-top:5px;padding:7px 6px;font-size:12.5px}.pk.on{border-color:#ffc107;color:#ffc107;background:#2a2410}.pg2{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:3px 8px;margin-top:7px;font-size:12.5px}.pg2 span{color:#8a93a6}.pg2 b{color:#fff;font-weight:700}.pp .row .btn{font-size:12.5px;padding:9px 6px}.hint{font-size:11.5px;color:#8a93a6;margin-top:6px;line-height:1.4}#chart.picking{cursor:crosshair}
+.pp input{margin-top:4px;padding:8px;font-size:14px}.pk{width:100%;margin-top:5px;padding:7px 6px;font-size:12.5px}.pk.on{border-color:#ffc107;color:#ffc107;background:#2a2410}.pg2{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:3px 8px;margin-top:7px;font-size:12.5px}.pg2 span{color:#8a93a6}.pg2 b{color:#fff;font-weight:700}.pp .row .btn{font-size:12.5px;padding:9px 6px}.lv{flex:1;padding:7px 2px!important;font-size:12px!important}.lv.on{border-color:#ffc107!important;color:#ffc107}.hint{font-size:11.5px;color:#8a93a6;margin-top:6px;line-height:1.4}#chart.picking{cursor:crosshair}
 .prog{height:6px;background:#1c2230;border-radius:4px;overflow:hidden}.prog i{display:block;height:100%;background:linear-gradient(90deg,#00e676,#29b6f6);width:0}
 .dt{font-size:13px;color:#9aa3b5}.dt b{color:#fff}
 .rules{font-size:12px;color:#8a93a6;line-height:1.5}.rules b{color:#c3c8d4}
@@ -45,6 +45,8 @@ label{font-size:13px;color:#9aa3b5}
  <div class="row"><span style="font-size:12px;color:#8a93a6;align-self:center" id="l_sp"></span><button class="btn g sp" data-s="1">1x</button><button class="btn g sp" data-s="8">8x</button><button class="btn g sp" data-s="40">40x</button><button class="btn g sp" data-s="200">200x</button></div>
  <div class="pp" id="pos"></div>
  <div class="pp" id="ord"><div class="row"><div style="flex:1"><label id="l_amt"></label><input id="amt" type="number" min="10" step="10" value="1000"></div></div>
+  <div class="row" style="margin-top:6px;align-items:center"><span style="font-size:12px;color:#8a93a6" id="l_lev"></span><button class="btn g lv" data-l="1">1x</button><button class="btn g lv" data-l="2">2x</button><button class="btn g lv" data-l="3">3x</button><button class="btn g lv" data-l="5">5x</button><button class="btn g lv" data-l="10">10x</button><button class="btn g lv" data-l="20">20x</button></div>
+  <div class="hint" id="ntv"></div>
   <div class="row"><div style="flex:1"><label id="l_sl"></label><input id="sl" type="number" step="0.1"><button class="btn g pk" id="pks" data-k="sl"></button></div><div style="flex:1"><label id="l_tp"></label><input id="tp" type="number" step="0.1"><button class="btn g pk" id="pkt" data-k="tp"></button></div></div>
   <div class="hint" id="hint"></div><div class="err" id="omsg" style="font-size:12.5px;margin-top:4px"></div>
   <div class="row" style="margin-top:8px"><button class="btn" id="bl"></button><button class="btn r" id="bs"></button></div></div>
@@ -60,18 +62,18 @@ rules:['You start with <b>$10,000</b> virtual money. No real money is used.','Th
 prize:'<b>To pass:</b> finish the year in profit, never let your balance drop more than 20%, and make at least 30 trades.<br><br>🏆 Those who pass get a <b>30% discount code</b> and a <b>personal invitation to our VIP group</b>!',
 name:'Your name',mail:'Your email',note:'Your result and email are only used to evaluate the exam and contact you.',go:'Start the exam',back:'← Courses',
 used:'This email has already taken the exam.',bad:'Please enter your name and a valid email.',net:'Connection error. Please try again.',load:'Loading chart…',
-eq:'Balance',pl:'Profit',dd:'Max drawdown',tr:'Trades',b1:'+1 candle',bp:'▶ Play',bpa:'⏸ Pause',bd:'+1 day',bw:'+1 week',sp:'Speed',pk:'🎯 Pick on chart',pkon:'Click a price on the chart…',hint:'Tip: drag the SL/TP lines on the chart to move them.',eL:'Long: stop must be below the price, target above it.',eS:'Short: stop must be above the price, target below it.',amt:'Position size ($)',sl:'Stop (optional)',tp:'Target (optional)',bl:'▲ Long (buy)',bs:'▼ Short (sell)',
-fin:'Finish exam',finw:'Available at the end of the year',nopos:'No open position',add:'+ Add',c25:'Close 25%',c50:'Close 50%',call:'Close all',rp:'Realized',addh:'"+ Add" adds the position size entered below at the current price.',open:'Open',close:'Close position',entry:'Entry',size:'Size',upl:'Open P/L',
-rl:'Rule check: profit > 0, max drawdown ≤ 20%, trades ≥ 30.',big:'Size cannot exceed your balance.',conf:'Finish the exam and send your result? This cannot be undone.',
+eq:'Balance',pl:'Profit',dd:'Max drawdown',tr:'Trades',b1:'+1 candle',bp:'▶ Play',bpa:'⏸ Pause',bd:'+1 day',bw:'+1 week',sp:'Speed',pk:'🎯 Pick on chart',pkon:'Click a price on the chart…',hint:'Tip: drag the SL/TP lines on the chart to move them.',eL:'Long: stop must be below the price, target above it.',eS:'Short: stop must be above the price, target below it.',amt:'Margin ($)',lev:'Leverage',nt:'Trade size',mg:'Margin',liq:'Liquidation',liqd:'Liquidated! The margin was lost.',sl:'Stop (optional)',tp:'Target (optional)',bl:'▲ Long (buy)',bs:'▼ Short (sell)',
+fin:'Finish exam',finw:'Available at the end of the year',nopos:'No open position',add:'+ Add',c25:'Close 25%',c50:'Close 50%',call:'Close all',rp:'Realized',addh:'"+ Add" adds the margin entered below, with the same leverage, at the current price.',open:'Open',close:'Close position',entry:'Entry',size:'Size',upl:'Open P/L',
+rl:'Rule check: profit > 0, max drawdown ≤ 20%, trades ≥ 30.',big:'Margin cannot exceed your balance (min 10 $).',conf:'Finish the exam and send your result? This cannot be undone.',
 pass:'Congratulations, you passed! 🎉',fail:'Not this time',code:'Your 30% discount code:',passp:'Your result has been sent to us. We will contact you for the VIP group invitation.',failp:'Your result has been sent. Keep practising with the courses and the free charts on TradingFortress.',done:'You have already finished the exam in this browser.'}
 :{oy:'🏆 ÖDÜLLÜ YARIŞMALI EĞİTİMLER',h:'Trader Sınavı: <span>öğrendiğini kanıtla</span>',p:'10.000 $ sanal bakiyeyle başla, 2026\'nın tamamını BTC/USDT 15 dakikalık grafikte tekrar oynatmayla işlem yap.',
 rules:['<b>10.000 $</b> sanal parayla başlarsın. Gerçek para kullanılmaz.','Grafik <b>1 Ocak 2026</b>\'dan başlar. Mumlar tek tek açılır, geleceği göremezsin.','Alış (long) ya da satış (short) aç, stop ve hedef kullan. İşlem başına komisyon: %0,04.','İlerlemen bu tarayıcıda kaydedilir, istediğin zaman kaldığın yerden devam edebilirsin.','<b>Her e-posta ile tek hak.</b> Sona gelince "Sınavı bitir"e bas, sonucun otomatik gönderilir.'],
 prize:'<b>Başarı şartı:</b> yılı kârla bitir, bakiyen hiçbir zaman %20\'den fazla düşmesin, en az 30 işlem yap.<br><br>🏆 Başarılı olanlara <b>%30 indirim kodu</b> ve <b>VIP grubumuza bizzat davet</b>!',
 name:'Adın',mail:'E-posta adresin',note:'Sonucun ve e-postan sadece sınavı değerlendirmek ve sana ulaşmak için kullanılır.',go:'Sınava başla',back:'← Eğitimler',
 used:'Bu e-posta ile sınava zaten girilmiş.',bad:'Lütfen adını ve geçerli bir e-posta yaz.',net:'Bağlantı hatası. Tekrar dene.',load:'Grafik yükleniyor…',
-eq:'Bakiye',pl:'Kâr',dd:'En büyük düşüş',tr:'İşlem',b1:'+1 mum',bp:'▶ Oynat',bpa:'⏸ Durdur',bd:'+1 gün',bw:'+1 hafta',sp:'Hız',pk:'🎯 Grafikten seç',pkon:'Grafikte bir fiyata tıkla…',hint:'İpucu: SL/TP çizgilerini grafikte sürükleyerek taşıyabilirsin.',eL:'Long işlemde stop fiyatın altında, hedef üstünde olmalı.',eS:'Short işlemde stop fiyatın üstünde, hedef altında olmalı.',amt:'Pozisyon büyüklüğü ($)',sl:'Stop (isteğe bağlı)',tp:'Hedef (isteğe bağlı)',bl:'▲ Alış (long)',bs:'▼ Satış (short)',
-fin:'Sınavı bitir',finw:'Yılın sonuna gelince açılır',nopos:'Açık pozisyon yok',add:'+ Ekle',c25:'%25 kapat',c50:'%50 kapat',call:'Tamamını kapat',rp:'Gerçekleşen',addh:'"+ Ekle" aşağıdaki pozisyon büyüklüğü kadar, anlık fiyattan ekler.',open:'Açık',close:'Pozisyonu kapat',entry:'Giriş',size:'Büyüklük',upl:'Anlık kâr/zarar',
-rl:'Kural kontrolü: kâr > 0, en büyük düşüş ≤ %20, işlem ≥ 30.',big:'Pozisyon bakiyeni geçemez.',conf:'Sınavı bitirip sonucu gönderelim mi? Bu geri alınamaz.',
+eq:'Bakiye',pl:'Kâr',dd:'En büyük düşüş',tr:'İşlem',b1:'+1 mum',bp:'▶ Oynat',bpa:'⏸ Durdur',bd:'+1 gün',bw:'+1 hafta',sp:'Hız',pk:'🎯 Grafikten seç',pkon:'Grafikte bir fiyata tıkla…',hint:'İpucu: SL/TP çizgilerini grafikte sürükleyerek taşıyabilirsin.',eL:'Long işlemde stop fiyatın altında, hedef üstünde olmalı.',eS:'Short işlemde stop fiyatın üstünde, hedef altında olmalı.',amt:'Teminat ($)',lev:'Kaldıraç',nt:'İşlem büyüklüğü',mg:'Teminat',liq:'Likidasyon',liqd:'Likide oldun! Teminat kaybedildi.',sl:'Stop (isteğe bağlı)',tp:'Hedef (isteğe bağlı)',bl:'▲ Alış (long)',bs:'▼ Satış (short)',
+fin:'Sınavı bitir',finw:'Yılın sonuna gelince açılır',nopos:'Açık pozisyon yok',add:'+ Ekle',c25:'%25 kapat',c50:'%50 kapat',call:'Tamamını kapat',rp:'Gerçekleşen',addh:'"+ Ekle" aşağıdaki teminatı aynı kaldıraçla, anlık fiyattan ekler.',open:'Açık',close:'Pozisyonu kapat',entry:'Giriş',size:'Büyüklük',upl:'Anlık kâr/zarar',
+rl:'Kural kontrolü: kâr > 0, en büyük düşüş ≤ %20, işlem ≥ 30.',big:'Teminat bakiyeni geçemez (en az 10 $).',conf:'Sınavı bitirip sonucu gönderelim mi? Bu geri alınamaz.',
 pass:'Tebrikler, başardın! 🎉',fail:'Bu sefer olmadı',code:'%30 indirim kodun:',passp:'Sonucun bize ulaştı. VIP grup daveti için seninle iletişime geçeceğiz.',failp:'Sonucun bize ulaştı. Eğitimlerle ve TradingFortress\'taki ücretsiz grafiklerle pratik yapmaya devam et.',done:'Bu tarayıcıda sınavı zaten bitirdin.'};
 const $=id=>document.getElementById(id);document.documentElement.lang=EN?'en':'tr';document.title=(EN?'Trader Exam':'Trader Sınavı')+' · TradingFortress';
 $('tback').textContent=T.back;$('tback').href=EN?'/egitim/en.html':'/egitim/';
@@ -93,7 +95,7 @@ async function _fm(){if(loading||dataEnd)return;loading=true;
    const add=d.map(k=>({t:k[0],o:+k[1],h:+k[2],l:+k[3],c:+k[4]})).filter(k=>k.t<END&&k.t+STEP<=Date.now());C.push(...add);if(add.length<1000)dataEnd=true;loading=false;return}catch(e){}}
  loading=false}
 // ---- chart
-let chart,ser,lineE,lineS,lineT;
+let chart,ser,lineE,lineS,lineT,lineL=null;
 function initChart(){const el=$('chart');chart=LightweightCharts.createChart(el,{autoSize:true,layout:{background:{color:'#0b0f17'},textColor:'#9aa3b5'},grid:{vertLines:{color:'#141a26'},horzLines:{color:'#141a26'}},timeScale:{timeVisible:true,secondsVisible:false,rightOffset:8},rightPriceScale:{borderColor:'#1c2230'},crosshair:{mode:0}});
  ser=chart.addCandlestickSeries({upColor:'#26a69a',downColor:'#ef5350',wickUpColor:'#26a69a',wickDownColor:'#ef5350',borderVisible:false});
  ser.applyOptions({autoscaleInfoProvider:orig=>{const r=orig();if(!r||!r.priceRange||!S)return r;const lv=[curSL(),curTP(),S.pos&&S.pos.e].filter(v=>v>0);for(const v of lv){r.priceRange.minValue=Math.min(r.priceRange.minValue,v);r.priceRange.maxValue=Math.max(r.priceRange.maxValue,v)}return r}});
@@ -102,20 +104,22 @@ const bar=k=>({time:k.t/1000,open:k.o,high:k.h,low:k.l,close:k.c});
 function full(){ser.setData(C.slice(Math.max(0,S.i-3000),S.i+1).map(bar))}
 function curSL(){return S.pos?S.pos.sl:(+$('sl').value||0)}function curTP(){return S.pos?S.pos.tp:(+$('tp').value||0)}
 function lines(){if(!ser)return;[lineE,lineS,lineT].forEach(l=>l&&ser.removePriceLine(l));lineE=lineS=lineT=null;const p=S.pos,sl=curSL(),tp=curTP();
- if(p)lineE=ser.createPriceLine({price:p.e,color:'#29b6f6',lineWidth:2,title:T.entry});
+ if(p)lineE=ser.createPriceLine({price:p.e,color:'#29b6f6',lineWidth:2,title:T.entry});if(lineL){ser.removePriceLine(lineL);lineL=null}const lq=p?liqPx(p):0;if(lq)lineL=ser.createPriceLine({price:lq,color:'#ff9800',lineWidth:1,lineStyle:1,title:'LIQ'});
  if(sl)lineS=ser.createPriceLine({price:sl,color:'#ff5c6c',lineWidth:p?2:1,lineStyle:2,title:'SL'});if(tp)lineT=ser.createPriceLine({price:tp,color:'#00e676',lineWidth:p?2:1,lineStyle:2,title:'TP'})}
 function okSide(d,px,sl,tp){return d>0?(!sl||sl<px)&&(!tp||tp>px):(!sl||sl>px)&&(!tp||tp<px)}
 function msg(t){$('omsg').textContent=t||''}
 function setLevel(k,v,commit){v=Math.round(v*100)/100;if(S.pos&&commit){const p=S.pos,px=C[S.i].c,sl=k=='sl'?v:p.sl,tp=k=='tp'?v:p.tp;if(!okSide(p.d,px,sl,tp)){msg(p.d>0?T.eL:T.eS);$('sl').value=p.sl||'';$('tp').value=p.tp||'';lines();return false}p[k]=v;save()}
  $(k).value=v;msg('');lines();return true}
 // ---- engine
-function equity(px){let e=S.bal;if(S.pos){const p=S.pos;e+=p.d*(px-p.e)/p.e*p.n}return e}
-function closePos(px,why){const p=S.pos;if(!p)return;const pnl=p.d*(px-p.e)/p.e*p.n-p.n*FEE;S.bal+=pnl;const tot=pnl+(p.rp||0);S.trades.push({d:p.d,e:Math.round(p.e*100)/100,x:px,n:Math.round(p.nm||p.n),t0:p.t,t1:C[S.i].t,pnl:Math.round(tot*100)/100,w:why});S.pos=null;$('sl').value='';$('tp').value='';lines()}
-function closePart(f){const p=S.pos;if(!p)return;if(f>=1){closePos(C[S.i].c,'M');save();ui();return}const px=C[S.i].c,nc=p.n*f;const pnl=p.d*(px-p.e)/p.e*nc-nc*FEE;S.bal+=pnl;p.rp=(p.rp||0)+pnl;p.n-=nc;msg('');save();ui()}
-function addPos(){const p=S.pos;if(!p)return;const a=+$('amt').value,px=C[S.i].c;if(!(a>=10)||p.n+a>S.bal){msg(T.big);return}const q=p.n/p.e+a/px;p.n+=a;p.e=p.n/q;p.nm=Math.max(p.nm||0,p.n);S.bal-=a*FEE;msg('');lines();save();ui()}
+function pM(p){return p.m||p.n/(p.lev||1)}
+function liqPx(p){const L=p.lev||1;if(L<=1)return 0;return p.d>0?p.e*(1-1/L+0.005):p.e*(1+1/L-0.005)}
+function equity(px){let e=S.bal;if(S.pos){const p=S.pos;e+=Math.max(p.d*(px-p.e)/p.e*p.n,-pM(p))}return e}
+function closePos(px,why){const p=S.pos;if(!p)return;let pnl=Math.max(p.d*(px-p.e)/p.e*p.n,-pM(p))-p.n*FEE;if(why=='LIQ'){pnl=-pM(p);msg(T.liqd)}S.bal+=pnl;const tot=pnl+(p.rp||0);S.trades.push({d:p.d,e:Math.round(p.e*100)/100,x:Math.round(px*100)/100,lev:p.lev||1,n:Math.round(p.nm||p.n),t0:p.t,t1:C[S.i].t,pnl:Math.round(tot*100)/100,w:why});S.pos=null;$('sl').value='';$('tp').value='';lines()}
+function closePart(f){const p=S.pos;if(!p)return;if(f>=1){closePos(C[S.i].c,'M');save();ui();return}const px=C[S.i].c,nc=p.n*f;const pnl=p.d*(px-p.e)/p.e*nc-nc*FEE;S.bal+=pnl;p.rp=(p.rp||0)+pnl;p.m=pM(p)*(1-f);p.n-=nc;msg('');save();ui()}
+function addPos(){const p=S.pos;if(!p)return;const a=+$('amt').value,px=C[S.i].c,L=p.lev||1,pm=pM(p);if(!(a>=10)||pm+a>S.bal){msg(T.big);return}const ad=a*L,q=p.n/p.e+ad/px;p.m=pm+a;p.n+=ad;p.e=p.n/q;p.nm=Math.max(p.nm||0,p.n);S.bal-=ad*FEE;msg('');lines();save();ui()}
 function step(){if(S.i>=C.length-1){if(!dataEnd)fetchMore();return false}
  S.i++;const k=C[S.i];const p=S.pos;
- if(p){let hit=null;if(p.d>0){if(p.sl&&k.l<=p.sl)hit=[Math.min(p.sl,k.o),'SL'];else if(p.tp&&k.h>=p.tp)hit=[Math.max(p.tp,k.o),'TP']}else{if(p.sl&&k.h>=p.sl)hit=[Math.max(p.sl,k.o),'SL'];else if(p.tp&&k.l<=p.tp)hit=[Math.min(p.tp,k.o),'TP']}
+ if(p){let hit=null;const lq=liqPx(p);if(p.d>0){const slOk=p.sl&&p.sl>lq;if(slOk&&k.l<=p.sl)hit=[Math.min(p.sl,k.o),'SL'];else if(lq&&k.l<=lq)hit=[Math.min(lq,k.o),'LIQ'];else if(p.tp&&k.h>=p.tp)hit=[Math.max(p.tp,k.o),'TP']}else{const slOk=p.sl&&(!lq||p.sl<lq);if(slOk&&k.h>=p.sl)hit=[Math.max(p.sl,k.o),'SL'];else if(lq&&k.h>=lq)hit=[Math.max(lq,k.o),'LIQ'];else if(p.tp&&k.l<=p.tp)hit=[Math.min(p.tp,k.o),'TP']}
   if(hit)closePos(hit[0],hit[1]);
   const worst=p&&S.pos?(p.d>0?k.l:k.h):k.c;const eW=equity(worst);S.peak=Math.max(S.peak,eW);S.mdd=Math.max(S.mdd,(S.peak-eW)/S.peak*100)}
  const e=equity(k.c);S.peak=Math.max(S.peak,e);S.mdd=Math.max(S.mdd,(S.peak-e)/S.peak*100);
@@ -128,7 +132,7 @@ let posKey=null;function ui(push){const k=C[S.i];if(!k)return;if(push)ser.update
  const p=S.pos,pk=p?[p.d,p.e,p.n,p.sl,p.tp,p.rp].join('|'):'-';if(p){const u=p.d*(k.c-p.e)/p.e*p.n,up=u/p.n*100,col=u>=0?'#00e676':'#ff5c6c',uh=`${u>=0?'+':''}${fmt(u)} $ <small>(${up>=0?'+':''}${up.toFixed(2)}%)</small>`;
  if(posKey===pk){const el=$('upl');el.innerHTML=uh;el.style.color=col}else{
  $('pos').innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><b style="color:${p.d>0?'#00e676':'#ff5c6c'};font-size:15px">${p.d>0?'▲ LONG':'▼ SHORT'}</b><b id="upl" style="color:${col};font-size:16px">${uh}</b></div>
- <div class="pg2"><span>${T.entry}</span><b>${fmt(p.e)}</b><span>${T.size}</span><b>${fmt(p.n)} $</b><span>SL</span><b style="color:#ff8a95">${p.sl?fmt(p.sl):'—'}</b><span>TP</span><b style="color:#69f0ae">${p.tp?fmt(p.tp):'—'}</b>${p.rp?`<span>${T.rp}</span><b style="color:${p.rp>=0?'#00e676':'#ff5c6c'}">${fmt(p.rp)} $</b>`:''}</div>
+ <div class="pg2"><span>${T.entry}</span><b>${fmt(p.e)}</b><span>${T.size}</span><b>${fmt(p.n)} $</b><span>${T.lev}</span><b style="color:#ffc107">${p.lev||1}x</b><span>${T.mg}</span><b>${fmt(pM(p))} $</b>${liqPx(p)?`<span>${T.liq}</span><b style="color:#ff9800">${fmt(liqPx(p))}</b><span></span><b></b>`:''}<span>SL</span><b style="color:#ff8a95">${p.sl?fmt(p.sl):'—'}</b><span>TP</span><b style="color:#69f0ae">${p.tp?fmt(p.tp):'—'}</b>${p.rp?`<span>${T.rp}</span><b style="color:${p.rp>=0?'#00e676':'#ff5c6c'}">${fmt(p.rp)} $</b>`:''}</div>
  <div class="row" style="margin-top:8px"><button class="btn g" id="bad">${T.add}</button><button class="btn g" id="b25">${T.c25}</button><button class="btn g" id="b50">${T.c50}</button></div>
  <div class="row" style="margin-top:6px"><button class="btn r" id="bc">${T.call}</button></div><div class="hint">${T.addh}</div>`;
  $('bad').onclick=addPos;$('b25').onclick=()=>closePart(.25);$('b50').onclick=()=>closePart(.5);$('bc').onclick=()=>closePart(1)}}else if(posKey!==pk)$('pos').innerHTML=T.nopos;posKey=pk;
@@ -139,8 +143,8 @@ function play(on){if(timer){clearInterval(timer);timer=null}$('bp').textContent=
  timer=setInterval(()=>{acc+=speed*0.05;const n=Math.floor(acc);if(n<1)return;acc-=n;let moved=false,had=!!S.pos;for(let j=0;j<n;j++){if(step()){moved=true;ser.update(bar(C[S.i]))}else break}
   if(had&&!S.pos){lines();syncInputs()}ui(false);if(!moved&&dataEnd&&S.i>=C.length-1)play(false)},50)}
 function jump(ms){play(false);const target=C[S.i].t+ms;let g=0;const run=async()=>{while(C[S.i].t<target){if(!step()){if(dataEnd)break;await fetchMore();if(++g>50)break}}full();ui();save()};run()}
-function order(dir){const n=+$('amt').value,px=C[S.i].c;if(!(n>=10)||n>S.bal){msg(T.big);return}
- const sl=+$('sl').value||0,tp=+$('tp').value||0;if(!okSide(dir,px,sl,tp)){msg(dir>0?T.eL:T.eS);return}msg('');S.pos={d:dir,e:px,n:n,sl:sl,tp:tp,t:C[S.i].t};S.bal-=n*FEE;lines();save();ui()}
+function order(dir){const m=+$('amt').value,px=C[S.i].c,n=m*LEV;if(!(m>=10)||m>S.bal){msg(T.big);return}
+ const sl=+$('sl').value||0,tp=+$('tp').value||0;if(!okSide(dir,px,sl,tp)){msg(dir>0?T.eL:T.eS);return}msg('');S.pos={d:dir,e:px,n:n,m:m,lev:LEV,sl:sl,tp:tp,t:C[S.i].t};S.bal-=n*FEE;lines();save();ui()}
 async function finish(){if(!confirm(T.conf))return;if(S.pos)closePos(C[S.i].c,'END');play(false);
  const e=S.bal,pr=(e/10000-1)*100,w=S.trades.filter(t=>t.pnl>0).length;
  const o={type:'finish',name:S.name,email:S.email,lang:EN?'en':'tr',balance:Math.round(e*100)/100,profitPct:Math.round(pr*100)/100,maxDD:Math.round(S.mdd*100)/100,trades:S.trades.length,winRate:S.trades.length?Math.round(w/S.trades.length*1000)/10:0,log:S.trades};
@@ -159,6 +163,9 @@ $('go').onclick=async()=>{const nm=$('nm').value.trim(),em=$('em').value.trim().
  S={name:nm,email:em,i:0,bal:10000,pos:null,trades:[],peak:10000,mdd:0};save();startGame()};
 $('b1').onclick=()=>{play(false);if(step())ser.update(bar(C[S.i]));ui();save()};$('bp').onclick=()=>play(!timer);
 $('bd').onclick=()=>jump(86400000);$('bw').onclick=()=>jump(7*86400000);
+let LEV=1;function upNt(){$('ntv').textContent=T.nt+': '+fmt((+$('amt').value||0)*LEV)+' $'+(LEV>1?' · '+T.lev+' '+LEV+'x':'')}
+function hlLv(){document.querySelectorAll('.lv').forEach(x=>x.classList.toggle('on',+x.dataset.l==LEV))}
+$('l_lev').textContent=T.lev;document.querySelectorAll('.lv').forEach(b=>b.onclick=()=>{LEV=+b.dataset.l;hlLv();upNt()});$('amt').addEventListener('input',upNt);hlLv();upNt();
 function hlSp(){document.querySelectorAll('.sp').forEach(x=>x.style.borderColor=(+x.dataset.s==speed)?'#00e676':'')}hlSp();
 document.querySelectorAll('.sp').forEach(b=>b.onclick=()=>{speed=+b.dataset.s;hlSp();if(!timer)play(true)});
 function syncInputs(){if(S.pos){$('sl').value=S.pos.sl||'';$('tp').value=S.pos.tp||''}}
