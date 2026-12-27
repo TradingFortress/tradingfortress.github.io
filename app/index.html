@@ -2626,7 +2626,8 @@ const EXL={
   l.forEach(([c,n,ix])=>{for(const m in BICUR){const k=m+':'+c;if(!S.symi.has(k))S.symi.set(k,{k,s:c+'/'+BICUR[m][0],id:c,b:c,q:BICUR[m][0],m,prec:ix?2:4,cat:'bist',nm:ix?n:biName(n),ix:!!ix,hid:1})}});
   const all=l.map(x=>x[0]),pop=new Set(BIPOP),ord=[...BIPOP,...all.filter(c=>!pop.has(c))];for(let i=0;i<ord.length;i+=200)EXT.BI(ord.slice(i,i+200)).then(()=>{if($('#mSym').classList.contains('show'))renderQ()}).catch(()=>{})}};
 const EXT={
- PY:async keys=>{if(!keys.length)return;const id={};keys.forEach(k=>{id[idOf(k)]=k});const j=await getJSON(`${PYW}/q?s=${Object.keys(id).map(encodeURIComponent).join(',')}`)||{};for(const[y,t]of Object.entries(j)){const k=id[y];if(k&&t&&isFinite(t.c))S.tick[k]=tick2(+t.c,+(t.pc||t.o),Math.max(+t.h||t.c,t.c),Math.min(+t.l||t.c,t.c),(+t.v||0)*t.c)}},
+ PY:async keys=>{if(!keys.length)return;const id={};keys.forEach(k=>{id[idOf(k)]=k});const j=await getJSON(`${PYW}/q?s=${Object.keys(id).map(encodeURIComponent).join(',')}`)||{};for(const[y,t]of Object.entries(j)){const k=id[y];if(k&&t&&isFinite(t.c))S.tick[k]=tick2(+t.c,+(t.pc||t.o),Math.max(+t.h||t.c,t.c),Math.min(+t.l||t.c,t.c),(+t.v||0)*t.c)}
+  for(const y of Object.keys(id))if(METF[y]){try{const t=await getJSON(`${REST.F}/ticker/24hr?symbol=${METF[y]}`);if(t&&+t.lastPrice>0)S.tick[id[y]]=tick2(+t.lastPrice,+t.openPrice,+t.highPrice,+t.lowPrice,+t.quoteVolume)}catch(_){}}},
  BY:j=>(j.result?.list||[]).forEach(t=>{S.tick['BY:'+t.symbol]=tick2(+t.lastPrice,+t.prevPrice24h,+t.highPrice24h,+t.lowPrice24h,+t.turnover24h)}),
  BYS:j=>(j.result?.list||[]).forEach(t=>{S.tick['BYS:'+t.symbol]=tick2(+t.lastPrice,+t.prevPrice24h,+t.highPrice24h,+t.lowPrice24h,+t.turnover24h)}),
  OK:async()=>{const[a,b]=await Promise.all([getJSON('https://www.okx.com/api/v5/market/tickers?instType=SWAP'),getJSON('https://www.okx.com/api/v5/market/tickers?instType=SPOT')]);
@@ -2674,13 +2675,19 @@ const BIPOP=['XU100','XU030','THYAO','GARAN','AKBNK','ASELS','KCHOL','SAHOL','ER
 const BIA={tf:{'1m':'1m','5m':'5m','15m':'15m','30m':'30m','1h':'60m','1d':'1d','1w':'1wk','1M':'1mo'},per:1000,
  back:{'1m':7*86400,'5m':59*86400,'15m':59*86400,'30m':59*86400,'60m':729*86400},
  rows:j=>{if(!j||j.e||!Array.isArray(j.k))throw new Error(j&&j.e||'veri yok');return j.k.map(r=>({time:r[0],open:r[1],high:r[2],low:r[3],close:r[4],volume:r[5]}))},
- async k(id,tf,lim,end){const i=this.tf[tf]||'1d',sec=TFSEC[tf]||86400,now=Math.floor(Date.now()/1000),e=end?end-1:now+120;
+ async k(id,tf,lim,end){let i=this.tf[tf]||'1d';const sec=TFSEC[tf]||86400,now=Math.floor(Date.now()/1000),e=end?end-1:now+120;
+  const ev=await biEv(id),agg=ev.length&&(i==='1wk'||i==='1mo')?tf:null;if(agg){lim=lim*(i==='1mo'?23:5)+25;i='1d'}
   const days=i==='1mo'?lim*31:i==='1wk'?lim*7:i==='1d'?lim*1.5:lim/Math.max(1,(8.2*3600/sec)*5/7);
   let p1=Math.floor(e-Math.max(days*86400,4*86400));const mb=this.back[i];if(mb)p1=Math.max(p1,now-mb);p1=Math.max(p1,315532800);if(p1>=e)return[];
-  const d=this.rows(await getJSON(`${BIW}/bist/k?s=${encodeURIComponent(id)}&i=${i}&p1=${p1}&p2=${Math.floor(e)}`));return(end?d.filter(c=>c.time<end):d).slice(-lim)},
+  let d=biAdj(this.rows(await getJSON(`${BIW}/bist/k?s=${encodeURIComponent(id)}&i=${i}&p1=${p1}&p2=${Math.floor(e)}`)),ev);if(end)d=d.filter(c=>c.time<end);if(agg){d=aggC(d,agg,'BI');lim=Math.ceil((lim-25)/(agg==='1M'?23:5))}return d.slice(-lim)},
  ws(id,tf,cb){const i=this.tf[tf]||'1d',h={dead:false,onlive:null,t:0,close(){this.dead=true;clearInterval(this.t)}};
-  const go=async()=>{if(h.dead||document.hidden)return;try{const d=this.rows(await getJSON(`${BIW}/bist/k?s=${encodeURIComponent(id)}&i=${i}&r=${/m$/.test(i)&&i!=='1mo'?'1d':i==='60m'?'5d':'3mo'}`));d.slice(-2).forEach(cb);h.onlive&&h.onlive()}catch(_){}};
+  const go=async()=>{if(h.dead||document.hidden)return;try{const ev=await biEv(id),d=biAdj(this.rows(await getJSON(`${BIW}/bist/k?s=${encodeURIComponent(id)}&i=${i}&r=${/m$/.test(i)&&i!=='1mo'?'1d':i==='60m'?'5d':'3mo'}`)),ev);(ev.length&&(i==='1wk'||i==='1mo')?d.slice(-1):d.slice(-2)).forEach(cb);h.onlive&&h.onlive()}catch(_){}};
   h.t=setInterval(go,20000);setTimeout(go,1200);return h}};
+// Bedelli/bedelsiz bölünme düzeltmesi: veri kaynağı bazı bölünmeleri geçmişe yansıtmıyor. BIST'te günlük fiyat sınırı %10 olduğundan,
+// açılışın önceki kapanışa göre %20'den fazla aşağıda (ya da %25'ten fazla yukarıda) olması bölünme demektir; öncesini aynı oranda düzeltiriz.
+const BIEV={};
+function biEv(id){if(symOf('BI:'+id)?.ix)return Promise.resolve([]);if(!BIEV[id])BIEV[id]=(async()=>{try{const now=Math.floor(Date.now()/1000),k=BIA.rows(await getJSON(`${BIW}/bist/k?s=${encodeURIComponent(id)}&i=1d&p1=${now-12*365*86400}&p2=${now+120}`)).sort((a,b)=>a.time-b.time),ev=[];for(let n=1;n<k.length;n++){const pc=k[n-1].close,o=k[n].open;if(!(pc>0&&o>0))continue;const r=o/pc;if(r<.8||r>1.25)ev.push({t:Math.floor(k[n].time/86400)*86400,f:r})}return ev}catch(_){delete BIEV[id];return[]}})();return BIEV[id]}
+function biAdj(d,ev){if(!ev||!ev.length)return d;return d.map(c=>{let f=1;for(const e of ev)if(c.time<e.t)f*=e.f;return f===1?c:{time:c.time,open:c.open*f,high:c.high*f,low:c.low*f,close:c.close*f,volume:c.volume/f}})}
 const FXC={};
 async function fxRows(fx,i,p1,p2){const ck=fx+'|'+i+'|'+p1+'|'+p2;if(FXC[ck])return FXC[ck];const r=BIA.rows(await getJSON(`${BIW}/bist/k?s=${fx}&i=${i}&p1=${p1}&p2=${p2}`)).sort((a,b)=>a.time-b.time);FXC[ck]=r;return r}
 function fxDiv(d,f,off){const o=[];let j=0,last=null;for(const c of d){while(j<f.length&&f[j].time<=c.time+off){last=f[j];j++}const r=last||(f[0]&&f[0].time<=c.time+off+86400*3?f[0]:null);if(!r||!(r.close>0))continue;const x=r.close,op=c.open/x,cl=c.close/x;o.push({time:c.time,open:op,high:Math.max(c.high/x,op,cl),low:Math.min(c.low/x,op,cl),close:cl,volume:c.volume})}return o}
@@ -2707,6 +2714,9 @@ const YHA=(hrs)=>({tf:{'1m':'1m','5m':'5m','15m':'15m','30m':'30m','1h':'60m','1
 function usOpen(){try{const p=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',weekday:'short',hour:'numeric',minute:'numeric',hour12:false}).formatToParts(new Date()),g=t=>p.find(x=>x.type===t)?.value,w=g('weekday'),mn=(+g('hour')%24)*60+ +g('minute');return!/Sat|Sun/.test(w)&&mn>=570&&mn<960}catch(_){return true}}
 function fxOpen(){const d=new Date(),w=d.getUTCDay(),h=d.getUTCHours();return!(w===6||(w===5&&h>=22)||(w===0&&h<22))}
 const AD={F:BNA('F'),S:BNA('S'),BY:bySub('linear'),BYS:bySub('spot'),OK:okSub(true),OKS:okSub(false),BG:BGA,BI:BIA,BU:BIX('BU'),BE:BIX('BE'),US:YHA(6.5),FX:YHA(24)};
+// XAUUSD / XAGUSD: Yahoo'nun vadeli kontratı spot fiyattan ~10 $ farklı. Spot endeksini izleyen Binance XAU/XAG verisini kullan; yoksa eskisine düş.
+const METF={'GC=F':'XAUUSDT','SI=F':'XAGUSDT'};
+(()=>{const y=AD.FX,yk=y.k.bind(y),yw=y.ws.bind(y);y.k=async(id,tf,lim,end)=>{const b=METF[id];if(b){try{const d=await AD.F.k(b,tf,lim,end);if(d.length)return d}catch(_){}if(end)return[]}return yk(id,tf,lim,end)};y.ws=(id,tf,cb)=>METF[id]?AD.F.ws(METF[id],tf,cb):yw(id,tf,cb)})();
 const pyId=k=>{const{m,s}=mk(k);if(m==='FX')return FXY(s);if(m==='US'){const x=IDXL.find(z=>z[1]===s);return x?x[0]:s.replace('.','-')}return null};
 const idOf=k=>symOf(k)?.id||pyId(k)||mk(k).s;
 // desteklenmeyen zaman dilimini daha küçük olandan birleştir (ör. 8s = 2×4s)
