@@ -84,7 +84,8 @@ const fmt=v=>v.toLocaleString(EN?'en-US':'tr-TR',{maximumFractionDigits:2,minimu
 async function api(o){const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(o)});return r.json()}
 // ---- data
 let C=[];let loading=false,dataEnd=false;
-async function fetchMore(){if(loading||dataEnd)return;loading=true;
+let FP=null;function fetchMore(){if(dataEnd)return Promise.resolve();if(FP)return FP;FP=_fm().finally(()=>{FP=null});return FP}
+async function _fm(){if(loading||dataEnd)return;loading=true;
  const from=C.length?C[C.length-1].t+STEP:START;if(from>=END||from>Date.now()){dataEnd=true;loading=false;return}
  const hosts=['https://data-api.binance.vision','https://api.binance.com'];
  for(const h of hosts){try{const r=await fetch(`${h}/api/v3/klines?symbol=BTCUSDT&interval=15m&limit=1000&startTime=${from}`);if(!r.ok)continue;const d=await r.json();
