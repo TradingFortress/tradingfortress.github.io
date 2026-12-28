@@ -1,0 +1,30 @@
+name: BIST tarama verisi
+on:
+  schedule:
+    - cron: '5,35 7-15 * * 1-5'   # hafta içi 10:05-18:35 (TSİ), yarım saatte bir
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: tarama
+  cancel-in-progress: true
+jobs:
+  tara:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node .github/scripts/scan.mjs
+      - name: Veriyi "data" dalına yaz
+        run: |
+          mkdir pub && cp out/tarama.json pub/ && cd pub
+          git init -q -b data
+          git config user.name "tradingfortress-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add tarama.json && git commit -q -m "tarama verisi"
+          git push -f -q "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" data
