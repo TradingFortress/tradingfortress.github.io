@@ -49,3 +49,4 @@ function ticker(d,T,hub,anchor){if(TK)return;TK=true;try{if(sessionStorage.getIt
 function init(){var a=document.querySelectorAll('[data-tfboard]');for(var i=0;i<a.length;i++)run(a[i])}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
+(function(){var s=document.createElement('script');s.src='/duyuru.js?v=1';s.defer=true;document.head.appendChild(s)})();
