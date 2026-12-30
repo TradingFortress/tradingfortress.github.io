@@ -4083,7 +4083,9 @@ const DM0={bal:10000,start:10000,pos:{},ord:[],hist:[]};
 S.demo={...clone(DM0),...ls.get('demo',{})};
 const DM={side:1,type:'market',unit:'USDT',lev:10,tab:'pos',amt:'',px:null};Object.assign(DM,{tpM:'price',slM:'price',tpV:'',slV:'',mm:'iso',ro:false,tpOn:false,slOn:false},ls.get('dmPref',{}));DM.tpV='';DM.slV='';DM.tpOn=false;DM.slOn=false;
 const trC=side=>side>0?(S.ui.buy||'#089981'):(S.ui.sell||'#f23645');const txtOn=c=>lum(c)>.62?'#131722':'#ffffff';
-const feeR=k=>isPerp(k)?.0004:.001;
+// Demo hesapta kaldıraç ve açığa satış: vadeli kriptolar + forex, altın, gümüş (FX)
+const isLev=k=>isPerp(k)||mk(k).m==='FX';
+const feeR=k=>isLev(k)?.0004:.001;
 const pxOf=k=>S.replay&&k===S.key?S.data.at(-1)?.close:S.tick[k]?.c??(k===S.key?S.full.at(-1)?.close:null);
 const nowT=()=>S.replay&&S.data.length?S.data.at(-1).time*1000:Date.now();let rpDT=false;
 function rpDemoIn(){if(S.demoLive){S.demo.pos={};S.demo.ord=[];dmAfter();return}S.demoLive=S.demo;const R={...clone(DM0),...ls.get('demoR',{})};R.pos={};R.ord=[];S.demo=R;dmAfter();const tt=$('#dmTtl');if(tt)tt.textContent='Tekrar oynatma hesabı';
@@ -4098,7 +4100,7 @@ let dmSaveT=null;const dmSave=()=>{clearTimeout(dmSaveT);const key=S.demoLive?'d
 function dmFill(k,side,qty,px,lev,tp,sl,kind,mm){const D=S.demo,r=feeR(k);let p=D.pos[k];
  if(p&&p.side!==side){const cq=Math.min(qty,p.qty),pnl=(px-p.entry)*cq*p.side,fee=cq*px*r;D.bal+=pnl-fee;D.hist.unshift({t:nowT(),k,side,qty:cq,price:px,pnl,fee,kind:kind||'close',entry:p.entry});
   p.qty-=cq;if(p.qty<=1e-12)delete D.pos[k];qty-=cq;if(qty<=1e-12){dmAfter();return true}p=D.pos[k]}
- if(!isPerp(k)&&side<0){dmAfter();return true}
+ if(!isLev(k)&&side<0){dmAfter();return true}
  const need=qty*px/lev,st=dmStats();if(need>st.free+1e-9){toast('Yetersiz bakiye',`Gerekli marj ${fmt(need,2)} USDT, kullanılabilir ${fmt(st.free,2)} USDT.`,'',4500);dmAfter();return false}
  const fee=qty*px*r;D.bal-=fee;
  if(p){p.entry=(p.entry*p.qty+px*qty)/(p.qty+qty);p.qty+=qty;if(tp)p.tp=tp;if(sl)p.sl=sl}else D.pos[k]={side,qty,entry:px,lev,tp:tp||null,sl:sl||null,t:nowT(),mm:mm||'iso'};
@@ -4151,7 +4153,7 @@ function tradeAt(side,price){DM.side=side;DM.type='limit';DM.px=+price.toFixed(S
 function renderTrade(){const el=$('#trade');if(!el)return;if(!$('#dmSum'))el.innerHTML=`<div class="dm"><div class="dmsum" id="dmSum"></div><div id="dmForm"></div><div class="dtabs2" id="dmTabs"></div><div id="dmList"></div></div>`;renderDmSum();renderDmForm();renderDmList()}
 function renderDmSum(){const e=$('#dmSum');if(!e)return;const st=dmStats(),c=v=>v>=0?'up':'dn';
  e.innerHTML=`<div><small>Özsermaye</small><b>${fmt(st.eq,2)}</b></div><div><small>Gerçekleşmemiş K/Z</small><b class="${c(st.u)}">${st.u>=0?'+':''}${fmt(st.u,2)}</b></div><div><small>Bakiye</small><b>${fmt(S.demo.bal,2)}</b></div><div><small>Kullanılabilir</small><b>${fmt(st.free,2)}</b></div>`}
-function renderDmForm(){const e=$('#dmForm');if(!e)return;const k=S.key,isF=isPerp(k),px=pxOf(k),st=dmStats(),dp=precOf(k),B=trC(1),Sx=trC(-1),sc=trC(DM.side);
+function renderDmForm(){const e=$('#dmForm');if(!e)return;const k=S.key,isF=isLev(k),px=pxOf(k),st=dmStats(),dp=precOf(k),B=trC(1),Sx=trC(-1),sc=trC(DM.side);
  const mSel=(id,v)=>`<select class="msel" id="${id}">${[['price','Fiyat'],['pct','%'],['usd','USDT']].map(([a,b])=>`<option value="${a}"${v===a?' selected':''}>${b}</option>`).join('')}</select>`;
  e.innerHTML=`<div class="sides"><button class="b${DM.side>0?' on':''}" data-dside="1" type="button" style="--sc:${B};--st:${txtOn(B)}">AL${isF?' / LONG':''}</button><button class="s${DM.side<0?' on':''}" data-dside="-1" type="button" style="--sc:${Sx};--st:${txtOn(Sx)}">SAT${isF?' / SHORT':''}</button></div>
  ${isF?`<div class="mmode"><button type="button" data-dmm="iso" class="${DM.mm!=='cross'?'on':''}" title="Zarar yalnızca bu pozisyonun marjıyla sınırlı">İzole</button><button type="button" data-dmm="cross" class="${DM.mm==='cross'?'on':''}" title="Tüm kullanılabilir bakiye teminat olarak kullanılır">Çapraz</button><span class="grow"></span><button type="button" class="levb" data-dlevq="1" title="Kaldıracı değiştir">${DM.lev}x</button></div>`:''}
@@ -4180,14 +4182,14 @@ function tpslPx(kind,mode,v,price,side,qty){if(!(v>0)||!(price>0))return null;if
 function syncTpsl(){const{px,qty}=dmCalc(),dp=precOf(S.key),tick=Math.pow(10,-dp);['tp','sl'].forEach(k=>{const box=document.querySelector(`.tvtp[data-tk="${k}"]`);if(!box)return;const P=DM[k+'On']?tpslPx(k,DM[k+'M'],tpV(k,px),px,DM.side,qty):null,s=k==='tp'?DM.side:-DM.side;
  const bad=P!=null&&(s*(P-px)<=0||P<=0);box.classList.toggle('bad',!!bad);
  box.querySelectorAll('input[data-tm]').forEach(i=>{if(i===document.activeElement)return;const m=i.dataset.tm;if(P==null||!(px>0)){i.value='';return}const d=s*(P-px);i.value=m==='price'?P.toFixed(dp):m==='tick'?Math.round(d/tick):m==='usd'?(qty>0?(d*qty).toFixed(2):''):(d/px*100).toFixed(2)})})}
-function dmCalc(){const k=S.key,isF=isPerp(k),px=DM.type==='market'?pxOf(k):numP($('#dmPx')?.value,pxOf(S.key)),amt=numA($('#dmAmt')?.value,DM.unit==='USDT'),lev=isF?DM.lev:1;
+function dmCalc(){const k=S.key,isF=isLev(k),px=DM.type==='market'?pxOf(k):numP($('#dmPx')?.value,pxOf(S.key)),amt=numA($('#dmAmt')?.value,DM.unit==='USDT'),lev=isF?DM.lev:1;
  const qty=amt>0&&px>0?(DM.unit==='USDT'?amt/px:amt):0,tp=DM.tpOn?tpslPx('tp',DM.tpM,tpV('tp',px),px,DM.side,qty):null,sl=DM.slOn?tpslPx('sl',DM.slM,tpV('sl',px),px,DM.side,qty):null;return{k,isF,px,qty,lev,tp,sl}}
 function dmInfo(){const e=$('#dmInfo');if(!e)return;syncTpsl();const{k,isF,px,qty,lev,tp,sl}=dmCalc(),dp=precOf(k);
- if(!(qty>0)){e.innerHTML=`Ücret: %${fmt(feeR(k)*100,2)} · ${isF?(DM.mm==='cross'?'Vadeli, çapraz marj':'Vadeli, izole marj'):'Spot, kaldıraçsız'} · Sanal para, gerçek işlem yapılmaz.`;return}
+ if(!(qty>0)){e.innerHTML=`Ücret: %${fmt(feeR(k)*100,2)} · ${isF?(isPerp(k)?(DM.mm==='cross'?'Vadeli, çapraz marj':'Vadeli, izole marj'):(DM.mm==='cross'?'Çapraz marj':'İzole marj')):'Spot, kaldıraçsız'} · Sanal para, gerçek işlem yapılmaz.`;return}
  const val=qty*px,lq=isF?liqOf({side:DM.side,entry:px,lev,qty,mm:DM.mm},true):null,tpP=tp?(tp-px)*qty*DM.side:null,slL=sl?(sl-px)*qty*DM.side:null,rr=tpP&&slL?Math.abs(tpP/slL):null;
  e.innerHTML=`Miktar: <b>${fmtQ(qty)} ${esc(baseOf(k))}</b> · Değer: <b>${fmt(val,2)} USDT</b><br>Gerekli marj: <b>${fmt(val/lev,2)} USDT</b> · Ücret: ${fmt(val*feeR(k),2)} USDT${lq?`<br>Tahmini likidasyon: <b style="color:#ff9800">${fmt(lq,dp)}</b>`:''}`+
   (tp?`<br>TP: <b class="up">${fmt(tp,dp)}</b> · <span class="up">+${fmt(Math.abs(tpP),2)} $ (${pct(Math.abs(tpP)/(val/lev)*100)})</span>`:'')+(sl?`<br>SL: <b class="dn">${fmt(sl,dp)}</b> · <span class="dn">−${fmt(Math.abs(slL),2)} $ (−${fmt(Math.abs(slL)/(val/lev)*100,2)}%)</span>`:'')+(rr?` · Risk/Ödül <b>${fmt(rr,2)}</b>`:'')}
-function dmSubmit(sideOverride,market){const k=S.key,isF=isPerp(k);if(sideOverride)DM.side=sideOverride;const type=market?'market':DM.type,px=pxOf(k);if(px==null){toast('Fiyat yok','Fiyat verisi bekleniyor.');return}
+function dmSubmit(sideOverride,market){const k=S.key,isF=isLev(k);if(sideOverride)DM.side=sideOverride;const type=market?'market':DM.type,px=pxOf(k);if(px==null){toast('Fiyat yok','Fiyat verisi bekleniyor.');return}
  const lev=isF?DM.lev:1,amt=numA($('#dmAmt')?.value??DM.amt,DM.unit==='USDT'),price=type==='market'?px:numP($('#dmPx')?.value,pxOf(S.key));
  if(!(amt>0)){toast('Miktar girin','Lütfen geçerli bir miktar girin.');setSide('trade');setMob('side');setTimeout(()=>$('#dmAmt')?.focus(),60);return}if(!(price>0)){toast('Fiyat girin','Lütfen geçerli bir fiyat girin.');return}
  const side=DM.side,qty=DM.unit==='USDT'?amt/price:amt,tp=DM.tpOn?tpslPx('tp',DM.tpM,tpV('tp',price),price,side,qty):null,sl=DM.slOn?tpslPx('sl',DM.slM,tpV('sl',price),price,side,qty):null;
@@ -4222,7 +4224,7 @@ const dmClick=e=>{const b=e.target.closest('button,[data-dk],[data-dlast]');if(!
  if(d.dside){DM.side=+d.dside;renderDmForm();return}if(d.dtype){DM.type=d.dtype;renderDmForm();return}if(d.dmm){DM.mm=d.dmm;dmPref();renderDmForm();return}
  if(d.dlast){DM.px=pxOf(S.key);renderDmForm();return}if(d.dlev){DM.lev=+d.dlev;dmPref();renderDmForm();return}if(d.dlevq){$('#dmLev')?.focus();return}
  if(d.dunit){const px=DM.type==='market'?pxOf(S.key):numP($('#dmPx')?.value,pxOf(S.key)),a=numA($('#dmAmt')?.value,DM.unit==='USDT');if(a>0&&px>0)DM.amt=numO(DM.unit==='USDT'?+(a/px).toPrecision(6):+(a*px).toFixed(2));DM.unit=DM.unit==='USDT'?'COIN':'USDT';dmPref();renderDmForm();return}
- if(d.dpct){const st=dmStats(),isF=isPerp(S.key),lev=isF?DM.lev:1,px=DM.type==='market'?pxOf(S.key):numP($('#dmPx')?.value,pxOf(S.key));let v=st.free*(+d.dpct/100)*lev*.998;
+ if(d.dpct){const st=dmStats(),isF=isLev(S.key),lev=isF?DM.lev:1,px=DM.type==='market'?pxOf(S.key):numP($('#dmPx')?.value,pxOf(S.key));let v=st.free*(+d.dpct/100)*lev*.998;
   if(!isF&&DM.side<0){const p=S.demo.pos[S.key];v=p?p.qty*(+d.dpct/100)*px:0}DM.amt=numO(DM.unit==='USDT'?+v.toFixed(2):+(v/px).toPrecision(6));$('#dmAmt').value=DM.amt;dmInfo();return}
  if(d.drisk){const{px,sl}=dmCalc();const slp=sl??tpslPx('sl',DM.slM,tpV('sl',px),px,DM.side,1);if(!slp||!(px>0)){toast('Önce SL girin','Risk ile miktar hesaplamak için zarar durdur (SL) seviyesi gerekli.','',4000);DM.slOn=true;DM.slM='pct';DM.slV='1';renderDmForm();return}
   if(DM.slM==='usd'){toast('SL birimi','Risk hesabı için SL\'yi fiyat veya % olarak girin.','',4000);return}const eq=dmStats().eq,q=eq*(+d.drisk/100)/Math.abs(px-slp);DM.amt=numO(DM.unit==='USDT'?+(q*px).toFixed(2):+q.toPrecision(6));$('#dmAmt').value=DM.amt;dmInfo();toast('Miktar hesaplandı',`SL'de en fazla ${fmt(eq*d.drisk/100,2)} $ (%${d.drisk}) kaybedersiniz.`,'',3500);return}
