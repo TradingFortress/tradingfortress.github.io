@@ -44,10 +44,10 @@ label{font-size:13px;color:#9aa3b5}
  <div class="row"><button class="btn g" id="b1"></button><button class="btn g" id="bp"></button><button class="btn g" id="bd"></button><button class="btn g" id="bw"></button></div>
  <div class="row"><span style="font-size:12px;color:#8a93a6;align-self:center" id="l_sp"></span><button class="btn g sp" data-s="1">1x</button><button class="btn g sp" data-s="8">8x</button><button class="btn g sp" data-s="40">40x</button><button class="btn g sp" data-s="200">200x</button></div>
  <div class="pp" id="pos"></div>
- <div class="pp" id="ord"><div class="row"><div style="flex:1"><label id="l_amt"></label><input id="amt" type="number" min="10" step="10" value="1000"></div></div>
+ <div class="pp" id="ord"><div class="row"><div style="flex:1"><label id="l_amt"></label><input id="amt" type="text" inputmode="decimal" autocomplete="off" value="1000"></div></div>
   <div class="row" style="margin-top:6px;align-items:center"><span style="font-size:12px;color:#8a93a6" id="l_lev"></span><button class="btn g lv" data-l="1">1x</button><button class="btn g lv" data-l="2">2x</button><button class="btn g lv" data-l="3">3x</button><button class="btn g lv" data-l="5">5x</button><button class="btn g lv" data-l="10">10x</button><button class="btn g lv" data-l="20">20x</button></div>
   <div class="hint" id="ntv"></div>
-  <div class="row"><div style="flex:1"><label id="l_sl"></label><input id="sl" type="number" step="0.1"><button class="btn g pk" id="pks" data-k="sl"></button></div><div style="flex:1"><label id="l_tp"></label><input id="tp" type="number" step="0.1"><button class="btn g pk" id="pkt" data-k="tp"></button></div></div>
+  <div class="row"><div style="flex:1"><label id="l_sl"></label><input id="sl" type="text" inputmode="decimal" autocomplete="off"><button class="btn g pk" id="pks" data-k="sl"></button></div><div style="flex:1"><label id="l_tp"></label><input id="tp" type="text" inputmode="decimal" autocomplete="off"><button class="btn g pk" id="pkt" data-k="tp"></button></div></div>
   <div class="hint" id="hint"></div><div class="err" id="omsg" style="font-size:12.5px;margin-top:4px"></div>
   <div class="row" style="margin-top:8px"><button class="btn" id="bl"></button><button class="btn r" id="bs"></button></div></div>
  <button class="btn y" id="fin" disabled></button>
@@ -80,6 +80,16 @@ $('tback').textContent=T.back;$('tback').href=EN?'/egitim/en.html':'/egitim/';
 $('t_oy').textContent=T.oy;$('t_h').innerHTML=T.h;$('t_p').textContent=T.p;$('t_rules').innerHTML=T.rules.map(r=>'<li>'+r+'</li>').join('');$('t_prize').innerHTML=T.prize;
 $('t_name').textContent=T.name;$('t_code').textContent=T.ecode;$('t_codeh').textContent=T.codeh;if(P.get('k'))$('cd').value=P.get('k').toUpperCase();$('t_mail').textContent=T.mail;$('t_note').textContent=T.note;$('go').textContent=T.go;$('ld').textContent=T.load;
 ['eq','pl','dd','tr','sp','amt','sl','tp'].forEach(k=>$('l_'+k).textContent=T[k]);['b1','bd','bw','bl','bs'].forEach(k=>$(k).textContent=T[k]);$('bp').textContent=T.bp;$('rl').textContent=T.rl;
+// Sayı okuma: Türkçe yazımda 10.000 = on bin, 10,5 = on buçuk.
+const NCOM=!EN||/^tr/i.test(navigator.language||'')||Intl.DateTimeFormat().resolvedOptions().timeZone==='Europe/Istanbul';
+function numA(v,cash){let t=String(v??'').replace(/[\s\u00a0$₺€]/g,'');if(!t)return NaN;const d=t.lastIndexOf('.'),c=t.lastIndexOf(',');
+ if(d>=0&&c>=0)t=d>c?t.replace(/,/g,''):t.replace(/\./g,'').replace(',','.');
+ else if(c>=0)t=/^[1-9]\d{0,2}(,\d{3})+$/.test(t)&&(!NCOM||cash||t.split(',').length>2)?t.replace(/,/g,''):t.replace(',','.');
+ else if(d>=0&&/^[1-9]\d{0,2}(\.\d{3})+$/.test(t)&&(NCOM||cash||t.split('.').length>2))t=t.replace(/\./g,'');
+ return /^\d*\.?\d*$/.test(t)?parseFloat(t):NaN}
+// Fiyat kutusu: iki okunuştan güncel fiyata yakın olan alınır.
+function numP(v,ref){const a=parseFloat(String(v??'').replace(',','.')),b=numA(v,true);if(!(b>0))return b;if(!(ref>0)||!(a>0)||a===b)return b;return Math.abs(Math.log(a/ref))<=Math.abs(Math.log(b/ref))?a:b}
+const pxOf=k=>numP($(k).value,C&&C[S.i]?C[S.i].c:0);
 const START=Date.UTC(2026,0,1),END=Date.UTC(2027,0,1),STEP=900000,FEE=0.0004,KEY='tf_exam_v1';
 let S=null;try{S=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}if(S&&S.email==='x@x.x')S=null;
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
@@ -102,7 +112,7 @@ function initChart(){const el=$('chart');chart=LightweightCharts.createChart(el,
 }
 const bar=k=>({time:k.t/1000,open:k.o,high:k.h,low:k.l,close:k.c});
 function full(){ser.setData(C.slice(Math.max(0,S.i-3000),S.i+1).map(bar))}
-function curSL(){return S.pos?S.pos.sl:(+$('sl').value||0)}function curTP(){return S.pos?S.pos.tp:(+$('tp').value||0)}
+function curSL(){return S.pos?S.pos.sl:(pxOf('sl')||0)}function curTP(){return S.pos?S.pos.tp:(pxOf('tp')||0)}
 function lines(){if(!ser)return;[lineE,lineS,lineT].forEach(l=>l&&ser.removePriceLine(l));lineE=lineS=lineT=null;const p=S.pos,sl=curSL(),tp=curTP();
  if(p)lineE=ser.createPriceLine({price:p.e,color:'#29b6f6',lineWidth:2,title:T.entry});if(lineL){ser.removePriceLine(lineL);lineL=null}const lq=p?liqPx(p):0;if(lq)lineL=ser.createPriceLine({price:lq,color:'#ff9800',lineWidth:1,lineStyle:1,title:'LIQ'});
  if(sl)lineS=ser.createPriceLine({price:sl,color:'#ff5c6c',lineWidth:p?2:1,lineStyle:2,title:'SL'});if(tp)lineT=ser.createPriceLine({price:tp,color:'#00e676',lineWidth:p?2:1,lineStyle:2,title:'TP'})}
@@ -116,7 +126,7 @@ function liqPx(p){const L=p.lev||1;if(L<=1)return 0;return p.d>0?p.e*(1-1/L+0.00
 function equity(px){let e=S.bal;if(S.pos){const p=S.pos;e+=Math.max(p.d*(px-p.e)/p.e*p.n,-pM(p))}return e}
 function closePos(px,why){const p=S.pos;if(!p)return;let pnl=Math.max(p.d*(px-p.e)/p.e*p.n,-pM(p))-p.n*FEE;if(why=='LIQ'){pnl=-pM(p);msg(T.liqd)}S.bal+=pnl;const tot=pnl+(p.rp||0);S.trades.push({d:p.d,e:Math.round(p.e*100)/100,x:Math.round(px*100)/100,lev:p.lev||1,n:Math.round(p.nm||p.n),t0:p.t,t1:C[S.i].t,pnl:Math.round(tot*100)/100,w:why});S.pos=null;$('sl').value='';$('tp').value='';lines()}
 function closePart(f){const p=S.pos;if(!p)return;if(f>=1){closePos(C[S.i].c,'M');save();ui();return}const px=C[S.i].c,nc=p.n*f;const pnl=p.d*(px-p.e)/p.e*nc-nc*FEE;S.bal+=pnl;p.rp=(p.rp||0)+pnl;p.m=pM(p)*(1-f);p.n-=nc;msg('');save();ui()}
-function addPos(){const p=S.pos;if(!p)return;const a=+$('amt').value,px=C[S.i].c,L=p.lev||1,pm=pM(p);if(!(a>=10)||pm+a>S.bal){msg(T.big);return}const ad=a*L,q=p.n/p.e+ad/px;p.m=pm+a;p.n+=ad;p.e=p.n/q;p.nm=Math.max(p.nm||0,p.n);S.bal-=ad*FEE;msg('');lines();save();ui()}
+function addPos(){const p=S.pos;if(!p)return;const a=numA($('amt').value,true),px=C[S.i].c,L=p.lev||1,pm=pM(p);if(!(a>=10)||pm+a>S.bal){msg(T.big);return}const ad=a*L,q=p.n/p.e+ad/px;p.m=pm+a;p.n+=ad;p.e=p.n/q;p.nm=Math.max(p.nm||0,p.n);S.bal-=ad*FEE;msg('');lines();save();ui()}
 function step(){if(S.i>=C.length-1){if(!dataEnd)fetchMore();return false}
  S.i++;const k=C[S.i];const p=S.pos;
  if(p){let hit=null;const lq=liqPx(p);if(p.d>0){const slOk=p.sl&&p.sl>lq;if(slOk&&k.l<=p.sl)hit=[Math.min(p.sl,k.o),'SL'];else if(lq&&k.l<=lq)hit=[Math.min(lq,k.o),'LIQ'];else if(p.tp&&k.h>=p.tp)hit=[Math.max(p.tp,k.o),'TP']}else{const slOk=p.sl&&(!lq||p.sl<lq);if(slOk&&k.h>=p.sl)hit=[Math.max(p.sl,k.o),'SL'];else if(lq&&k.h>=lq)hit=[Math.max(lq,k.o),'LIQ'];else if(p.tp&&k.l<=p.tp)hit=[Math.min(p.tp,k.o),'TP']}
@@ -143,8 +153,8 @@ function play(on){if(timer){clearInterval(timer);timer=null}$('bp').textContent=
  timer=setInterval(()=>{acc+=speed*0.05;const n=Math.floor(acc);if(n<1)return;acc-=n;let moved=false,had=!!S.pos;for(let j=0;j<n;j++){if(step()){moved=true;ser.update(bar(C[S.i]))}else break}
   if(had&&!S.pos){lines();syncInputs()}ui(false);if(!moved&&dataEnd&&S.i>=C.length-1)play(false)},50)}
 function jump(ms){play(false);const target=C[S.i].t+ms;let g=0;const run=async()=>{while(C[S.i].t<target){if(!step()){if(dataEnd)break;await fetchMore();if(++g>50)break}}full();ui();save()};run()}
-function order(dir){const m=+$('amt').value,px=C[S.i].c,n=m*LEV;if(!(m>=10)||m>S.bal){msg(T.big);return}
- const sl=+$('sl').value||0,tp=+$('tp').value||0;if(!okSide(dir,px,sl,tp)){msg(dir>0?T.eL:T.eS);return}msg('');S.pos={d:dir,e:px,n:n,m:m,lev:LEV,sl:sl,tp:tp,t:C[S.i].t};S.bal-=n*FEE;lines();save();ui()}
+function order(dir){const m=numA($('amt').value,true),px=C[S.i].c,n=m*LEV;if(!(m>=10)||m>S.bal){msg(T.big);return}
+ const sl=pxOf('sl')||0,tp=pxOf('tp')||0;if(!okSide(dir,px,sl,tp)){msg(dir>0?T.eL:T.eS);return}msg('');S.pos={d:dir,e:px,n:n,m:m,lev:LEV,sl:sl,tp:tp,t:C[S.i].t};S.bal-=n*FEE;lines();save();ui()}
 async function finish(){if(!confirm(T.conf))return;if(S.pos)closePos(C[S.i].c,'END');play(false);
  const e=S.bal,pr=(e/10000-1)*100,w=S.trades.filter(t=>t.pnl>0).length;
  const o={type:'finish',name:S.name,email:S.email,lang:(EN?'en':'tr')+(S.book?' · '+S.book:''),balance:Math.round(e*100)/100,profitPct:Math.round(pr*100)/100,maxDD:Math.round(S.mdd*100)/100,trades:S.trades.length,winRate:S.trades.length?Math.round(w/S.trades.length*1000)/10:0,log:S.trades};
@@ -170,13 +180,14 @@ $('go').onclick=async()=>{const nm=$('nm').value.trim(),em=$('em').value.trim().
  S={name:nm,email:em,book:bk,i:0,bal:10000,pos:null,trades:[],peak:10000,mdd:0};save();startGame()};
 $('b1').onclick=()=>{play(false);if(step())ser.update(bar(C[S.i]));ui();save()};$('bp').onclick=()=>play(!timer);
 $('bd').onclick=()=>jump(86400000);$('bw').onclick=()=>jump(7*86400000);
-let LEV=1;function upNt(){$('ntv').textContent=T.nt+': '+fmt((+$('amt').value||0)*LEV)+' $'+(LEV>1?' · '+T.lev+' '+LEV+'x':'')}
+let LEV=1;function upNt(){$('ntv').textContent=T.nt+': '+fmt((numA($('amt').value,true)||0)*LEV)+' $'+(LEV>1?' · '+T.lev+' '+LEV+'x':'')}
 function hlLv(){document.querySelectorAll('.lv').forEach(x=>x.classList.toggle('on',+x.dataset.l==LEV))}
 $('l_lev').textContent=T.lev;document.querySelectorAll('.lv').forEach(b=>b.onclick=()=>{LEV=+b.dataset.l;hlLv();upNt()});$('amt').addEventListener('input',upNt);hlLv();upNt();
 function hlSp(){document.querySelectorAll('.sp').forEach(x=>x.style.borderColor=(+x.dataset.s==speed)?'#00e676':'')}hlSp();
 document.querySelectorAll('.sp').forEach(b=>b.onclick=()=>{speed=+b.dataset.s;hlSp();if(!timer)play(true)});
 function syncInputs(){if(S.pos){$('sl').value=S.pos.sl||'';$('tp').value=S.pos.tp||''}}
-['sl','tp'].forEach(k=>$(k).addEventListener('change',()=>{const v=+$(k).value||0;if(S.pos){if(!v){S.pos[k]=0;save();lines();return}setLevel(k,v,true)}else{msg('');lines()}}));
+['amt','sl','tp'].forEach(k=>$(k).addEventListener('input',()=>{const o=$(k),c=o.value.replace(/[^\d.,]/g,'');if(c!==o.value)o.value=c}));
+['sl','tp'].forEach(k=>$(k).addEventListener('change',()=>{const v=pxOf(k)||0;if(!v&&/[1-9]/.test($(k).value)){if(S.pos)syncInputs();else $(k).value='';lines();return}if(S.pos){if(!v){S.pos[k]=0;save();lines();return}setLevel(k,v,true)}else{msg('');lines()}}));
 let pick=null;document.querySelectorAll('.pk').forEach(b=>{b.textContent=T.pk;b.onclick=()=>{pick=pick==b.dataset.k?null:b.dataset.k;document.querySelectorAll('.pk').forEach(x=>{x.classList.toggle('on',x.dataset.k==pick);x.textContent=x.dataset.k==pick?T.pkon:T.pk});$('chart').classList.toggle('picking',!!pick)}});
 $('hint').textContent=T.hint;
 function endPick(){pick=null;document.querySelectorAll('.pk').forEach(x=>{x.classList.remove('on');x.textContent=T.pk});$('chart').classList.remove('picking')}
@@ -187,7 +198,7 @@ function chartEvents(){const el=$('chart');let drag=null;
  const down=e=>{if(pick)return;const k=near(yOf(e));if(!k)return;drag=k;chart.applyOptions({handleScroll:false,handleScale:false});e.preventDefault();e.stopPropagation()};
  const move=e=>{const y=yOf(e);if(drag){const v=ser.coordinateToPrice(y);if(v!=null){const l=drag=='sl'?lineS:lineT;l&&l.applyOptions({price:v});$(drag).value=Math.round(v*100)/100}e.preventDefault();return}
   if(!e.touches)el.style.cursor=pick?'crosshair':(near(y)?'ns-resize':'')};
- const up=()=>{if(!drag)return;const k=drag;drag=null;chart.applyOptions({handleScroll:true,handleScale:true});setLevel(k,+$(k).value,true)};
+ const up=()=>{if(!drag)return;const k=drag;drag=null;chart.applyOptions({handleScroll:true,handleScale:true});setLevel(k,pxOf(k),true)};
  el.addEventListener('mousedown',down,true);el.addEventListener('touchstart',down,{capture:true,passive:false});
  window.addEventListener('mousemove',move);el.addEventListener('touchmove',move,{passive:false});window.addEventListener('mouseup',up);window.addEventListener('touchend',up)}
 $('bl').onclick=()=>order(1);$('bs').onclick=()=>order(-1);$('fin').onclick=finish;
