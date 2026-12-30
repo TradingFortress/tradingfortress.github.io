@@ -34,8 +34,9 @@ table{width:100%;border-collapse:collapse;margin-top:8px;font-size:14px}th{color
  <div class="card">
   <h2 id="t_in"></h2>
   <div class="seg" id="dir"><button data-d="1" class="on" id="bL"></button><button data-d="-1" class="sh" id="bS"></button></div>
-  <div class="row"><div><label id="l_bal"></label><input id="bal" type="number" inputmode="decimal" step="any" value="10000"></div><div><label id="l_risk"></label><input id="risk" type="number" inputmode="decimal" step="0.1" value="1"></div></div>
-  <div class="row"><div><label id="l_e"></label><input id="e" type="number" inputmode="decimal" step="any"></div><div><label id="l_s"></label><input id="s" type="number" inputmode="decimal" step="any"></div></div>
+  <div class="row"><div><label id="l_bal"></label><input id="bal" type="text" inputmode="decimal" autocomplete="off" value="10000"></div><div><label id="l_risk"></label><input id="risk" type="text" inputmode="decimal" autocomplete="off" value="1"></div></div>
+  <div class="row"><div><label id="l_e"></label><input id="e" type="text" inputmode="decimal" autocomplete="off"></div><div><label id="l_s"></label><input id="s" type="text" inputmode="decimal" autocomplete="off"></div></div>
+  <div class="formula" id="rd" style="display:none"></div>
   <label id="l_lev"></label>
   <div class="seg lv" id="lev"><button data-l="1" class="on">1x</button><button data-l="2">2x</button><button data-l="3">3x</button><button data-l="5">5x</button><button data-l="10">10x</button><button data-l="20">20x</button><button data-l="50">50x</button></div>
   <label class="chk"><input type="checkbox" id="lot"><span id="l_lot"></span></label>
@@ -83,7 +84,23 @@ let D=1,L=1;
 const loc=EN?'en-US':'tr-TR';
 function fm(v,d){if(!isFinite(v))return '—';const a=Math.abs(v);if(d==null)d=a>=1000?2:a>=1?2:a>=0.01?4:6;return v.toLocaleString(loc,{minimumFractionDigits:0,maximumFractionDigits:d})}
 function qf(v){if(!isFinite(v))return '—';const a=Math.abs(v);const d=a>=100?2:a>=1?4:a>=0.001?6:8;return v.toLocaleString(loc,{maximumFractionDigits:d})}
-function calc(){const bal=+$('bal').value,rp=+$('risk').value,e=+$('e').value,s=+$('s').value,lot=$('lot').checked;const ms=[];
+// Sayı okuma: Türkçe yazımda 10.000 = on bin, 10,5 = on buçuk.
+const NCOM=!EN||/^tr/i.test(navigator.language||'')||Intl.DateTimeFormat().resolvedOptions().timeZone==='Europe/Istanbul';
+function numA(v,cash){let t=String(v??'').replace(/[\s\u00a0$₺€]/g,'');if(!t)return NaN;const d=t.lastIndexOf('.'),c=t.lastIndexOf(',');
+ if(d>=0&&c>=0)t=d>c?t.replace(/,/g,''):t.replace(/\./g,'').replace(',','.');
+ else if(c>=0)t=/^[1-9]\d{0,2}(,\d{3})+$/.test(t)&&(!NCOM||cash||t.split(',').length>2)?t.replace(/,/g,''):t.replace(',','.');
+ else if(d>=0&&/^[1-9]\d{0,2}(\.\d{3})+$/.test(t)&&(NCOM||cash||t.split('.').length>2))t=t.replace(/\./g,'');
+ return /^\d*\.?\d*$/.test(t)?parseFloat(t):NaN}
+const dec=v=>parseFloat(String(v).replace(',','.')),AMB=v=>NCOM&&/^[1-9]\d{0,2}\.\d{3}$/.test(v);
+// Giriş/stop: "65.000" bin mi ondalık mı? Öbür fiyata yakın olan; ikisi de belirsizse sonu 0 ile bitiyorsa bin sayılır.
+function readPx(){const a=$('e').value.trim(),b=$('s').value.trim(),A=AMB(a),B=AMB(b);let x=numA(a),y=numA(b);const near=(v,r)=>Math.abs(Math.log(dec(v)/r))<Math.abs(Math.log(numA(v)/r))?dec(v):numA(v);
+ if(A&&B){if(!/0$/.test(a)&&!/0$/.test(b)){x=dec(a);y=dec(b)}}
+ else if(A)x=y>0?near(a,y):/0$/.test(a)?x:dec(a);
+ else if(B)y=x>0?near(b,x):/0$/.test(b)?y:dec(b);
+ const w=A?[a,x]:B?[b,y]:null,h=$('rd');h.style.display=w?'':'none';
+ if(w){const big=w[1]>=1000,c=w[0].replace('.',','),n=w[0].replace('.','');h.textContent=EN?(big?`${w[0]} is read as ${n}. For a decimal, type ${c}`:`${w[0]} is read as a decimal. For thousands, type ${n}`):(big?`${w[0]} → ${n} olarak okundu. Ondalık istiyorsan ${c} yaz.`:`${w[0]} → ondalık (${c}) olarak okundu. Bin istiyorsan ${n} yaz.`)}
+ return[x,y]}
+function calc(){const bal=numA($('bal').value,true),rp=dec($('risk').value),[e,s]=readPx(),lot=$('lot').checked;const ms=[];
  const set=(id,v)=>$(id).textContent=v;
  if(!(bal>0&&rp>0&&e>0&&s>0)){['o_qty','o_risk','o_not','o_mar','o_liq'].forEach(i=>set(i,'—'));$('tg').innerHTML='';$('msgs').innerHTML=`<div class="msg warn">${T.need}</div>`;return}
  if(D>0&&s>=e||D<0&&s<=e){['o_qty','o_risk','o_not','o_mar','o_liq'].forEach(i=>set(i,'—'));$('tg').innerHTML='';$('msgs').innerHTML=`<div class="msg bad">${D>0?T.sideL:T.sideS}</div>`;return}
@@ -100,9 +117,10 @@ function calc(){const bal=+$('bal').value,rp=+$('risk').value,e=+$('e').value,s=
  h+=`<tr><td>Stop</td><td>${fm(s)}</td><td class="r">−${fm(loss)}</td></tr>`;$('tg').innerHTML=h}
 document.querySelectorAll('#dir button').forEach(b=>b.onclick=()=>{D=+b.dataset.d;document.querySelectorAll('#dir button').forEach(x=>x.classList.toggle('on',x===b));calc()});
 document.querySelectorAll('#lev button').forEach(b=>b.onclick=()=>{L=+b.dataset.l;document.querySelectorAll('#lev button').forEach(x=>x.classList.toggle('on',x===b));calc()});
-['bal','risk','e','s','lot'].forEach(k=>$(k).addEventListener('input',calc));
+['bal','risk','e','s','lot'].forEach(k=>$(k).addEventListener('input',()=>{const o=$(k);if(k!=='lot'){const c=o.value.replace(/[^\d.,]/g,'');if(c!==o.value)o.value=c}calc()}));
+const pre=v=>NCOM?String(v).replace('.',','):String(v);
 // prefill from URL (book QR codes)
-if(P.get('b'))$('bal').value=P.get('b');if(P.get('r'))$('risk').value=P.get('r');if(P.get('e'))$('e').value=P.get('e');if(P.get('s'))$('s').value=P.get('s');if(P.get('lot')=='1')$('lot').checked=true;
+if(P.get('b'))$('bal').value=P.get('b');if(P.get('r'))$('risk').value=pre(P.get('r'));if(P.get('e'))$('e').value=pre(P.get('e'));if(P.get('s'))$('s').value=pre(P.get('s'));if(P.get('lot')=='1')$('lot').checked=true;
 if(P.get('d')=='-1')document.querySelector('#dir [data-d="-1"]').click();
 if(P.get('lev')){const b=document.querySelector(`#lev [data-l="${P.get('lev')}"]`);if(b)b.click()}
 calc();
