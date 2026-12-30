@@ -1285,7 +1285,7 @@ const charts=()=>[main,...subs.map(p=>p.chart)];
 let syncing=false;
 function hookRange(c){c.timeScale().subscribeVisibleLogicalRangeChange(r=>{if(!r||syncing)return;syncing=true;charts().forEach(o=>{if(o!==c)o.timeScale().setVisibleLogicalRange(r)});syncing=false;if(c===main||true)onRange(r)})}
 hookRange(main);
-function onRange(r){if(r.from<10&&!S.loadingMore&&!S.noMore&&!S.replay&&S.full.length)loadMore()}
+function onRange(r){if(r.from<10&&!S.loadingMore&&!S.noMore&&S.full.length)loadMore()}
 
 function mainData(){return xformData(S.data)}
 function xformData(d){if(S.ctype==='ha'){const o=[];d.forEach((c,i)=>{const cl=(c.open+c.high+c.low+c.close)/4,op=i?(o[i-1].open+o[i-1].close)/2:(c.open+c.close)/2;o.push({time:c.time,open:op,high:Math.max(c.high,op,cl),low:Math.min(c.low,op,cl),close:cl})});return o}
@@ -2694,7 +2694,7 @@ const BIA={tf:{'1m':'1m','5m':'5m','15m':'15m','30m':'30m','1h':'60m','1d':'1d',
   const ev=await biEv(id),agg=(ev.length||BIFX[id]?.size)&&(i==='1wk'||i==='1mo')?tf:null;if(agg){lim=lim*(i==='1mo'?23:5)+25;i='1d'}
   const days=i==='1mo'?lim*31:i==='1wk'?lim*7:i==='1d'?lim*1.5:lim/Math.max(1,(8.2*3600/sec)*5/7);
   let p1=Math.floor(e-Math.max(days*86400,4*86400));const mb=this.back[i];if(mb)p1=Math.max(p1,now-mb);p1=Math.max(p1,315532800);if(p1>=e)return[];
-  let d=this.rows(await getJSON(`${BIW}/bist/k?s=${encodeURIComponent(id)}&i=${i}&p1=${p1}&p2=${Math.floor(e)}`));if(i==='1d')d=biRep(id,d);d=biAdj(d,ev);if(end)d=d.filter(c=>c.time<end);if(agg){d=aggC(d,agg,'BI');lim=Math.ceil((lim-25)/(agg==='1M'?23:5))}return d.slice(-lim)},
+  let d;try{d=this.rows(await getJSON(`${BIW}/bist/k?s=${encodeURIComponent(id)}&i=${i}&p1=${p1}&p2=${Math.floor(e)}`))}catch(x){if(end&&/\b400\b/.test(x.message))return[];throw x}if(i==='1d')d=biRep(id,d);d=biAdj(d,ev);if(end)d=d.filter(c=>c.time<end);if(agg){d=aggC(d,agg,'BI');lim=Math.ceil((lim-25)/(agg==='1M'?23:5))}return d.slice(-lim)},
  ws(id,tf,cb){const i=this.tf[tf]||'1d',h={dead:false,onlive:null,t:0,close(){this.dead=true;clearInterval(this.t)}};
   const go=async()=>{if(h.dead||document.hidden)return;try{const ev=await biEv(id);if(BIFX[id]?.size&&(i==='1wk'||i==='1mo')){h.onlive&&h.onlive();return}const rw=this.rows(await getJSON(`${BIW}/bist/k?s=${encodeURIComponent(id)}&i=${i}&r=${/m$/.test(i)&&i!=='1mo'?'1d':i==='60m'?'5d':'3mo'}`)),d=biAdj(i==='1d'?biRep(id,rw):rw,ev);(ev.length&&(i==='1wk'||i==='1mo')?d.slice(-1):d.slice(-2)).forEach(cb);h.onlive&&h.onlive()}catch(_){}};
   h.t=setInterval(go,20000);setTimeout(go,1200);return h}};
@@ -2727,7 +2727,7 @@ const YHA=(hrs)=>({tf:{'1m':'1m','5m':'5m','15m':'15m','30m':'30m','1h':'60m','1
  async k(id,tf,lim,end){const i=this.tf[tf]||'1d',sec=TFSEC[tf]||86400,now=Math.floor(Date.now()/1000),e=end?end-1:now+120;
   const days=i==='1mo'?lim*31:i==='1wk'?lim*7:i==='1d'?lim*1.5:lim/Math.max(1,(hrs*3600/sec)*5/7);
   let p1=Math.floor(e-Math.max(days*86400,4*86400));const mb=this.back[i];if(mb)p1=Math.max(p1,now-mb);p1=Math.max(p1,315532800);if(p1>=e)return[];
-  const d=this.rows(await getJSON(`${PYW}/k?s=${encodeURIComponent(id)}&i=${i}&p1=${p1}&p2=${Math.floor(e)}`));return(end?d.filter(c=>c.time<end):d).slice(-lim)},
+  let d;try{d=this.rows(await getJSON(`${PYW}/k?s=${encodeURIComponent(id)}&i=${i}&p1=${p1}&p2=${Math.floor(e)}`))}catch(x){if(end&&/\b400\b/.test(x.message))return[];throw x}return(end?d.filter(c=>c.time<end):d).slice(-lim)},
  ws(id,tf,cb){const i=this.tf[tf]||'1d',h={dead:false,onlive:null,t:0,close(){this.dead=true;clearInterval(this.t)}};
   const go=async()=>{if(h.dead||document.hidden)return;try{const d=this.rows(await getJSON(`${PYW}/k?s=${encodeURIComponent(id)}&i=${i}&r=${/m$/.test(i)&&i!=='1mo'?'1d':i==='60m'?'5d':'3mo'}`));d.slice(-2).forEach(cb);h.onlive&&h.onlive()}catch(_){}};
   h.t=setInterval(go,20000);setTimeout(go,1200);return h}});
@@ -2736,7 +2736,18 @@ function fxOpen(){const d=new Date(),w=d.getUTCDay(),h=d.getUTCHours();return!(w
 const AD={F:BNA('F'),S:BNA('S'),BY:bySub('linear'),BYS:bySub('spot'),OK:okSub(true),OKS:okSub(false),BG:BGA,BI:BIA,BU:BIX('BU'),BE:BIX('BE'),US:YHA(6.5),FX:YHA(24)};
 // XAUUSD / XAGUSD: Yahoo'nun vadeli kontratı spot fiyattan ~10 $ farklı. Spot endeksini izleyen Binance XAU/XAG verisini kullan; yoksa eskisine düş.
 const METF={'GC=F':'XAUUSDT','SI=F':'XAGUSDT'};
-(()=>{const y=AD.FX,yk=y.k.bind(y),yw=y.ws.bind(y);y.k=async(id,tf,lim,end)=>{const b=METF[id];if(b){try{const d=await AD.F.k(b,tf,lim,end);if(d.length)return d}catch(_){}if(end)return[]}return yk(id,tf,lim,end)};y.ws=(id,tf,cb)=>METF[id]?AD.F.ws(METF[id],tf,cb):yw(id,tf,cb)})();
+// Binance XAU/XAG kontratı yeni listelendi; öncesi yoktu. Geçmişi tamamla: gün içi altın = PAXG (altına endeksli, 2020'den beri), günlük+ ve gümüş = Yahoo vadeli.
+// Eski parça, iki kaynağın ortak günlerindeki medyan oranla ölçeklenir ki birleşme yerinde fiyat sıçramasın.
+const METH={'GC=F':'PAXGUSDT'},METS={};
+(()=>{const y=AD.FX,yk=y.k.bind(y),yw=y.ws.bind(y),day=t=>Math.floor(t/86400)*86400,big=tf=>tf==='1d'||tf==='1w'||tf==='1M';
+ const raw=(id,tf,lim,end)=>big(tf)?yk(id,tf,lim,end).then(d=>d.map(c=>({...c,time:day(c.time)})).filter(c=>!end||c.time<end)):METH[id]?AD.S.k(METH[id],tf,lim,end):yk(id,tf,lim,end);
+ const seam=(id,src)=>{const k=id+'|'+src;return METS[k]||(METS[k]=(async()=>{const n=await AD.F.k(METF[id],'1d',1000);if(!n.length)throw 0;const t0=n[0].time,o=await(src==='P'?AD.S.k(METH[id],'1d',60,t0+46*86400):yk(id,'1d',60,t0+46*86400)),m=new Map(o.map(c=>[day(c.time),c.close])),r=n.slice(0,45).filter(c=>m.get(c.time)>0).map(c=>c.close/m.get(c.time)).sort((a,b)=>a-b);if(!r.length)throw 0;return{t0,f:r[r.length>>1]}})().catch(e=>{delete METS[k];throw e}))};
+ const old=async(id,tf,lim,end)=>{const{t0,f}=await seam(id,!big(tf)&&METH[id]?'P':'Y'),st=TFSEC[tf]||86400;if(end>t0+86400+2*st)return[];return(await raw(id,tf,lim,end)).filter(c=>c.time<end).map(c=>({time:c.time,open:c.open*f,high:c.high*f,low:c.low*f,close:c.close*f,volume:c.volume}))};
+ y.k=async(id,tf,lim,end)=>{const b=METF[id];if(!b)return yk(id,tf,lim,end);let d;
+  try{d=await AD.F.k(b,tf,lim,end)}catch(e){if(end&&!y.yh)throw e;y.yh=true;return yk(id,tf,lim,end)}
+  if(!d.length&&!end)return yk(id,tf,lim,end);if(!end)y.yh=false;
+  const w=Math.min(lim,AD.F.per);if(d.length<w){try{const e=d.length?d[0].time:end,o=await old(id,tf,Math.min(1000,Math.max(w-d.length,50)),e);d=o.concat(d)}catch(e){if(!d.length)throw e}}return d};
+ y.ws=(id,tf,cb)=>METF[id]?AD.F.ws(METF[id],tf,cb):yw(id,tf,cb)})();
 const pyId=k=>{const{m,s}=mk(k);if(m==='FX')return FXY(s);if(m==='US'){const x=IDXL.find(z=>z[1]===s);return x?x[0]:s.replace('.','-')}return null};
 const idOf=k=>symOf(k)?.id||pyId(k)||mk(k).s;
 // desteklenmeyen zaman dilimini daha küçük olandan birleştir (ör. 8s = 2×4s)
@@ -2749,9 +2760,9 @@ function baseTf(ad,tf){if(ad.tf[tf])return tf;const T=TFSEC[tf];let best=null;fo
 function aggC(arr,tf,m){const o=[];let cur=null;for(const c of arr){const b=bucketOf(c.time,tf,m);if(!cur||cur.time!==b){cur={time:b,open:c.open,high:c.high,low:c.low,close:c.close,volume:c.volume||0,tb:c.tb!=null&&isFinite(c.tb)?c.tb:undefined};o.push(cur)}else{cur.high=Math.max(cur.high,c.high);cur.low=Math.min(cur.low,c.low);cur.close=c.close;cur.volume+=c.volume||0;if(cur.tb!=null&&c.tb!=null)cur.tb+=c.tb}}return o}
 const AGB={};
 async function fetchK(k,tf,lim,end){const m=mk(k).m,ad=AD[m]||AD.F,id=idOf(k),bt=baseTf(ad,tf);
- if(bt===tf){let out=[],e=end;while(out.length<lim){const d=await ad.k(id,tf,lim-out.length,e);if(!d.length)break;out=d.concat(out);if(d.length<Math.min(lim,ad.per)*.5||m==='OK'||m==='OKS')break;e=d[0].time}return dedup(out)}
+ if(bt===tf){let out=[],e=end;while(out.length<lim){let d;try{d=await ad.k(id,tf,lim-out.length,e)}catch(x){if(out.length)break;throw x}if(!d.length)break;out=d.concat(out);if(d.length<Math.min(lim,ad.per)*.5||m==='OK'||m==='OKS')break;e=d[0].time}return dedup(out)}
  const f=Math.max(1,Math.round((tf==='1M'?30*86400:TFSEC[tf])/TFSEC[bt]));let need=Math.min(lim*f,4000),out=[],e=end;
- for(let p=0;p<8&&out.length<need;p++){const d=await ad.k(id,bt,Math.min(need-out.length,ad.per),e);if(!d.length)break;out=d.concat(out);e=d[0].time}
+ for(let p=0;p<8&&out.length<need;p++){let d;try{d=await ad.k(id,bt,Math.min(need-out.length,ad.per),e)}catch(x){if(out.length)break;throw x}if(!d.length)break;out=d.concat(out);e=d[0].time}
  out=dedup(out);const ag=aggC(out,tf,m);if(!end&&ag.length){const lb=ag.at(-1).time;AGB[k+'|'+tf]=out.filter(c=>bucketOf(c.time,tf,m)===lb)}return ag}
 function dedup(a){const o=[];let lt=-Infinity;a.sort((x,y)=>x.time-y.time).forEach(c=>{if(c.time>lt){o.push(c);lt=c.time}});return o}
 function subK(k,tf,cb){const m=mk(k).m,ad=AD[m]||AD.F,id=idOf(k),bt=baseTf(ad,tf);if(bt===tf)return ad.ws(id,tf,cb);
