@@ -50,12 +50,32 @@ export function calc(k) { // k: [t,o,h,l,c,v] artan zaman
     s50: sma(50) ? +(last > sma(50)) : null, s200: sma(200) ? +(last > sma(200)) : null, t: a[n - 1][0],
   };
 }
-async function one(code) {
-  const j = await getJSON(`https://query1.finance.yahoo.com/v8/finance/chart/${code}.IS?range=1y&interval=1d&includePrePost=false&events=`);
+// Kaynak bazı hisselerde günlük mumu aylarca aynı fiyatta, hacimsiz tekrarlıyor (ör. DUNYH). En az 3 günlük donuk bölümleri gerçek saatlik veriden kurar.
+export function frozen(k) {
+  const st = []; let run = [];
+  const end = () => { if (run.length >= 3) st.push(...run); run = []; };
+  for (let i = 1; i < k.length; i++) { const a = k[i - 1], b = k[i]; if (!(b[5] > 0) && b[2] === b[3] && b[1] === b[4] && b[4] === a[4]) run.push(i); else end(); }
+  end(); return st;
+}
+export function repair(k, st, h) {
+  const dk = t => Math.floor((t + 10800) / 86400), g = new Map();
+  for (const c of h) { const d = dk(c[0]), x = g.get(d); if (!x) g.set(d, c.slice(1)); else { x[1] = Math.max(x[1], c[2]); x[2] = Math.min(x[2], c[3]); x[3] = c[4]; x[4] += c[5]; } }
+  const o = k.map(x => x.slice()); for (const i of st) { const x = g.get(dk(k[i][0])); if (x && x[4] > 0) o[i] = [k[i][0], ...x]; } return o;
+}
+async function unfreeze(code, k) {
+  const st = frozen(k); if (!st.length) return k;
+  try { const h = toRows(await getJSON(`https://query1.finance.yahoo.com/v8/finance/chart/${code}.IS?range=1y&interval=60m&includePrePost=false`)); return h ? repair(k, st, h) : k; } catch (_) { return k; }
+}
+function toRows(j) {
   const res = j && j.chart && j.chart.result && j.chart.result[0]; if (!res) return null;
   const t = res.timestamp || [], q = res.indicators?.quote?.[0] || {}, k = [];
   for (let i = 0; i < t.length; i++) { const o = q.open?.[i], h = q.high?.[i], l = q.low?.[i], c = q.close?.[i]; if (o == null || h == null || l == null || c == null) continue; k.push([t[i], o, h, l, c, q.volume?.[i] || 0]); }
-  return calc(k);
+  return k;
+}
+async function one(code) {
+  const j = await getJSON(`https://query1.finance.yahoo.com/v8/finance/chart/${code}.IS?range=1y&interval=1d&includePrePost=false&events=`);
+  const k = toRows(j); if (!k) return null;
+  return calc(await unfreeze(code, k));
 }
 if (process.argv[1] && process.argv[1].endsWith('scan.mjs')) {
   const L = await list(); const rows = []; let i = 0, fail = 0;
