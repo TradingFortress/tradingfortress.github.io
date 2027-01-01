@@ -120,7 +120,7 @@ aside{border-left:1px solid var(--ln);background:var(--pn);display:flex;flex-dir
 #wl{overflow-y:auto;flex:1 1 50%;min-height:120px}
 .wi{display:grid;grid-template-columns:minmax(0,1fr) 84px 64px 26px;gap:6px;align-items:center;padding:0 10px;height:30px;cursor:pointer;font-variant-numeric:tabular-nums;font-size:12px}
 .wi:hover,.wi.on{background:var(--hv)}
-#scan .wi,#hot .wi{grid-template-columns:minmax(0,1fr) 84px 76px}#scan .wi>:last-child,#hot .wi>:last-child{display:none}
+#scan .wi,#hot .wi{grid-template-columns:minmax(0,1fr) 58px 62px}#scan .wi>:last-child,#hot .wi>:last-child{display:none}
 #scQ{height:32px;padding:0 10px;background:var(--hv);border:1px solid var(--ln);border-radius:6px;color:var(--ink);font:inherit;outline:0}#scQ:focus{border-color:var(--ac)}#sp-scan .sph .btn{display:inline-flex;align-items:center}
 .wi .n{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .wi .n small{color:var(--mu);font-weight:400;margin-left:3px}
@@ -3653,7 +3653,7 @@ function techAlarmDlg(edit,bulk){const k=edit?edit.k:S.key,nW=new Set(S.wl).size
  const uk=()=>{const w=edit?edit.k==='*':$('#tK').value==='*';$('#tWl').style.display=w?'':'none';if(!edit)$('#tR').checked=w};
  setTimeout(()=>{const c=$('#tC');if(c){c.addEventListener('change',up);up();$('#tK')?.addEventListener('change',uk);uk()}},20)}
 // ---- yeni sürüm kontrolü: site güncellenince açık sayfalar eski sürümde kalmasın ----
-const TF_BUILD='2027-01-01b';
+const TF_BUILD='2027-01-01c';
 let tfNewShown=false;async function tfVerCheck(){if(tfNewShown||document.hidden)return;try{const t=await(await fetch('./?vc='+Date.now(),{cache:'no-store'})).text(),m=t.match(/TF_BUILD='([^']+)'/);if(m&&m[1]!==TF_BUILD){tfNewShown=true;toast('Yeni sürüm hazır','Düzeltmeler ve yeni özellikler geldi. Sayfa yenileniyor…','',4000);setTimeout(()=>{if(!S.pending&&!S.drag&&!document.querySelector('.modal.show'))location.reload();else tfNewShown=false},4000)}}catch(_){}}
 setInterval(tfVerCheck,5*60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(tfVerCheck,1500)});
 const notPerm=()=>!('Notification'in window)?'none':Notification.permission;
