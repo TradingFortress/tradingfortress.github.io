@@ -25,12 +25,13 @@ h2{color:#fff;font-size:19px;margin:22px 0 4px}
 .fb .h{font-weight:800;font-size:15.5px;margin-bottom:4px}.fb.ok .h{color:#00e676}.fb.no .h{color:#ff5c6c}.fb b{color:#fff}.fb img{margin-top:8px}
 .end{margin-top:26px;background:linear-gradient(135deg,rgba(255,179,0,.12),rgba(0,230,118,.08));border:1px solid rgba(255,179,0,.45);border-radius:14px;padding:16px}
 .end strong{color:#fff;font-size:17px}.end b{color:#ffd54f}
-.rs{background:none;border:1px solid #2a3346;color:#9aa3b5;border-radius:8px;padding:5px 10px;font-size:12px;cursor:pointer}
+.km{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:14px 0;padding:14px 16px;border-radius:14px;background:#ffc93314;border:1px solid #ffc93388;color:#e8ecf4!important;text-decoration:none;line-height:1.4;font-size:14px}.km b{display:block;color:#ffd54f;font-size:17px}.km i{font-style:normal;font-weight:800;background:#ffc933;color:#0b0e14;border-radius:10px;padding:10px 14px;white-space:nowrap}.rs{background:none;border:1px solid #2a3346;color:#9aa3b5;border-radius:8px;padding:5px 10px;font-size:12px;cursor:pointer}
 .ft{margin-top:24px;color:#5b6478;font-size:12px;text-align:center}
-</style></head><body><div class="w">
+.km[hidden]{display:none}</style></head><body><div class="w">
 <div class="top"><a href="/"><b>Trading<span>Fortress</span></b></a><span class="k" id="bk"></span></div>
 <h1 id="h"></h1><p class="d" id="dd"></p>
 <div class="sc"><span class="s" id="score"></span><div class="tabs" id="tabs"></div><button class="rs" id="rs"></button></div>
+<a class="km" id="km" href="karar.html" hidden><span><b>Yeni: Karar Masası</b>6 gerçek işlemi grafiğin üstünde kendin yönet. Puanını gör.</span><i>Başla</i></a>
 <div id="list"></div>
 <div class="end" id="end"></div>
 <div class="ft" id="ft"></div></div>
@@ -48,7 +49,7 @@ document.documentElement.lang=L;document.getElementById('bk').textContent=BT[EN?
 document.title=TX.h+' · '+BT[EN?1:0]+' · TradingFortress';document.getElementById('end').innerHTML=TX.end;document.getElementById('ft').textContent=TX.ft;document.getElementById('rs').textContent=TX.rs;
 const KEY='tfq_'+BOOK+'_'+L;let ST={};try{ST=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(ST))}catch(e){}}
-let G=[],TOT=0;
+let G=[],TOT=0;const KM=EN?{}:{"Destek/Direnç": "destek", "Kırılım": "kirilim", "Hareketli ortalama": "ortalama", "Fibonacci": "fib"};
 function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;')}
 function score(){const v=Object.values(ST);document.getElementById('score').innerHTML=TX.sc+': <em>'+v.filter(x=>x[1]).length+'</em> / '+TOT}
 function answer(id,q,L_){const card=document.getElementById(id);if(card.dataset.done)return;card.dataset.done=1;
@@ -59,11 +60,12 @@ function answer(id,q,L_){const card=document.getElementById(id);if(card.dataset.
 function render(){let h='',tabs='';G.forEach((g,gi)=>{const t=g.final?TX.fin:g.t;tabs+='<button data-g="'+gi+'">'+esc(t)+'</button>';h+='<h2 id="g'+gi+'">'+esc(t)+'</h2>';
  g.qs.forEach((q,qi)=>{const id='q'+gi+'_'+qi;const n=q.ops.length;
   h+='<div class="card" id="'+id+'"><h3><i>'+TX.q+' '+(qi+1)+'.</i> '+esc(q.q)+'</h3>'+(q.img?'<img loading="lazy" src="'+q.img+'">':'')+'<div class="ops'+(q.ops.every(o=>!o)?' abc':'')+'">'+
-  q.ops.map((o,i)=>'<button data-l="'+'ABCD'[i]+'"><b>'+'ABCD'[i]+'</b>'+esc(o||'')+'</button>').join('')+'</div><div class="fb"></div></div>'})});
+  q.ops.map((o,i)=>'<button data-l="'+'ABCD'[i]+'"><b>'+'ABCD'[i]+'</b>'+esc(o||'')+'</button>').join('')+'</div><div class="fb"></div></div>'});if(KM[g.t])h+='<a class="km" href="karar.html#'+KM[g.t]+'"><span><b>'+esc(g.t)+': gerçek işlem</b>Öğrendiğini grafiğin üstünde dene.</span><i>Çöz</i></a>'});
  document.getElementById('list').innerHTML=h;document.getElementById('tabs').innerHTML=tabs;
  G.forEach((g,gi)=>g.qs.forEach((q,qi)=>{const id='q'+gi+'_'+qi;document.querySelectorAll('#'+id+' .ops button').forEach(b=>b.onclick=()=>answer(id,q,b.dataset.l));if(ST[id])answer(id,q,ST[id][0])}));
  document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#tabs button').forEach(x=>x.classList.remove('on'));b.classList.add('on');document.getElementById('g'+b.dataset.g).scrollIntoView({behavior:'smooth'})});
  score();const g0=P.get('g');if(g0!==null&&document.getElementById('g'+g0)){const b=document.querySelector('#tabs button[data-g="'+g0+'"]');b&&b.classList.add('on');setTimeout(()=>document.getElementById('g'+g0).scrollIntoView(),60)}}
+if(!EN)document.getElementById('km').hidden=false;
 document.getElementById('rs').onclick=()=>{ST={};save();render()};
 fetch(L+'.json').then(r=>r.json()).then(d=>{G=d;TOT=d.reduce((a,g)=>a+g.qs.length,0);render()});
 </script></body></html>
